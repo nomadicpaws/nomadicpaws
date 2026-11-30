@@ -21,7 +21,9 @@
       const product = products.find(p => p.sku === item.sku) || { name: item.sku + ' (unavailable)', unitPriceCents: 0 };
       subtotal += product.unitPriceCents * item.quantity;
       const row = document.createElement('div'); row.className = 'np-pack-line';
-      const image = document.createElement('img'); if (product.image) image.src=product.image; image.alt=''; image.width=64; image.height=72;
+      const image = document.createElement('img');
+      const source = product.components ? products.find(p => p.sku in product.components)?.image : product.image;
+      if (source) image.src=source; image.alt=''; image.width=64; image.height=72;
       const label = document.createElement('span'); label.className='np-pack-product-name'; const name=document.createElement('strong'); name.textContent=product.name; const price=document.createElement('small'); price.textContent=money(product.unitPriceCents); label.append(name,price);
       const input = document.createElement('input'); input.type = 'number'; input.min = '0'; input.max = '99'; input.value = String(item.quantity); input.setAttribute('aria-label', `Quantity of ${product.name}`);
       input.disabled = Boolean(pending);

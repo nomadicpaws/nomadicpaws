@@ -1,3 +1,5 @@
+import { storefrontListings } from './storefront-listings.mjs'
+
 export function invalid(message, status = 400) {
   return Object.assign(new Error(message), { status })
 }
@@ -95,6 +97,7 @@ export function contactCsv(rows) {
 
 export function product(input) {
   const slug = field(input.slug, 'slug', 100, true)
+  if (storefrontListings.some(listing => listing.slug === slug)) throw invalid('This slug belongs to an existing storefront product.')
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw invalid('Use lowercase letters, numbers and hyphens for the slug.')
   const amount = field(input.price, 'price', 12, true)
   if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) throw invalid('Enter a positive USD price.')

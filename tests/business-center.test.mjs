@@ -8,6 +8,23 @@ import { sitemapResponse } from '../netlify/functions/sitemap.mts'
 import { contactCsv, parseContacts } from '../netlify/functions/lib/business-input.mjs'
 import { publicProducts, renderProduct } from '../netlify/functions/lib/business-catalog.mjs'
 import { researchImport, exportRows } from '../netlify/functions/lib/business-research.mjs'
+import { storefrontListings } from '../netlify/functions/lib/storefront-listings.mjs'
+
+test('existing products have standalone pages linked to their exact cart IDs and live stock', async () => {
+  assert.equal(storefrontListings.length, 5)
+  const stock = storefrontListings.map(({ storefrontProduct }) => ({ ...storefrontProduct, stock: 2 }))
+  const sitemap = await (await sitemapResponse(async () => [])).text()
+  for (const { slug, storefrontProduct, details } of storefrontListings) {
+    const response = await catalogResponse(new Request('https://nomadicpaws.co/products/' + slug), async () => [], async () => stock)
+    assert.equal(response.status, 200)
+    const html = await response.text()
+    assert.ok(html.includes('data-item-id="' + storefrontProduct.id + '"'))
+    assert.ok(html.includes('/js/store-cart.js'))
+    assert.ok(html.includes('https://schema.org/InStock'))
+    assert.ok(sitemap.includes('/products/' + slug + '</loc>'))
+    for (const { image } of [details, ...details.gallery]) await readFile(new URL('..' + image, import.meta.url))
+  }
+})
 
 const contact = { company: 'Desert Cats', website: 'https://www.example.com', source: 'https://example.com/contact', email: 'shop@example.com' }
 test('research preview validates aliases and merges representatives without replacing company notes', async t => {
@@ -95,5 +112,5 @@ test('database skips duplicate domains, guards exact approvals, and exposes only
   assert.deepEqual(await publicProducts(undefined, db), [])
   assert.equal((await catalogResponse(publishedRequest, readProducts)).status, 404)
   assert.equal((await catalogResponse(new Request('https://example.com/products/BAD'))).status, 404)
-  assert.doesNotMatch(await (await sitemapResponse(readProducts)).text(), /\/products\//)
+  assert.doesNotMatch(await (await sitemapResponse(readProducts)).text(), /\/products\/window-scratcher/)
 })

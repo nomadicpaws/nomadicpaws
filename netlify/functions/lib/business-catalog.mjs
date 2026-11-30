@@ -42,15 +42,16 @@ export function renderProduct({ slug, details: p }, variants = []) {
   const offer = { '@type': 'Offer', priceCurrency: 'USD', price: p.price, availability: 'https://schema.org/' + p.availability, url: site + path }
   const offers = variants.length ? variants.map(variant => ({ ...offer, price: (variant.unitPriceCents / 100).toFixed(2), sku: variant.sku,
     availability: 'https://schema.org/' + (variant.stock > 0 ? 'InStock' : 'OutOfStock') })) : offer
-  const item = { '@type': 'Product', name: p.name, description: p.description, image: [site + p.image], sku: p.sku, offers }
+  const images = [{ image: p.image, alt: p.alt }, ...(p.gallery || [])]
+  const item = { '@type': 'Product', name: p.name, description: p.description, image: images.map(({ image }) => site + image), sku: p.sku, offers }
   const breadcrumbs = { '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ['Products', '/products/'], [p.name, path]].map(([name, url], index) => ({ '@type': 'ListItem', position: index + 1, name, item: site + url })) }
   const availability = { InStock: 'In stock', OutOfStock: 'Out of stock', PreOrder: 'Preorder' }[p.availability]
   const shopping = variants.length > 0
-  const choices = shopping ? `<h2>Choose a variant</h2><ul>${variants.map(variant => `<li>${e(variant.name)} · $${(variant.unitPriceCents / 100).toFixed(2)}
+  const choices = shopping ? `<h2>${variants.length > 1 ? 'Choose a variant' : 'Purchase options'}</h2><ul>${variants.map(variant => `<li>${e(variant.name)} · $${(variant.unitPriceCents / 100).toFixed(2)}
 <button type="button" data-item-id="${e(variant.id)}" aria-label="Add ${e(variant.name)} to your pack" aria-disabled="true" disabled>Checking availability…</button></li>`).join('')}</ul>
 <button class="np-checkout" type="button">View your pack (<span class="np-items-count">0</span>)</button>` : ''
   return page(p.seoTitle, p.seoDescription, path, `<nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/products/">Products</a></nav>
-<h1>${e(p.name)}</h1><div class="product"><img src="${e(p.image)}" alt="${e(p.alt)}"><div>
+<h1>${e(p.name)}</h1><div class="product"><div>${images.map(({ image, alt }) => `<img src="${e(image)}" alt="${e(alt)}">`).join('')}</div><div>
 <p>${e(p.category)}</p>${shopping ? '' : `<p>$${e(p.price)} · ${e(availability)}</p>`}<p class="copy">${e(p.description)}</p>${choices}
 <h2>Shipping</h2><p class="copy">${e(p.shipping)}</p><p><a href="/cheetos-store/">Visit Cheeto’s Store</a></p></div></div>`, p.image, [item, breadcrumbs], shopping)
 }
