@@ -1,6 +1,8 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PEZZY_PRODUCT_SLUGS } from '../netlify/functions/lib/pezzy-product-pages.mjs'
+import './generate-pezzy-pages.mjs'
 
 const SITE_URL = 'https://nomadicpaws.co'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -12,6 +14,7 @@ const staticPages = [
   { path: '/trail-journal', changefreq: 'weekly', priority: '0.8' },
   { path: '/checklist/', changefreq: 'monthly', priority: '0.8' },
   { path: '/cheetos-store/', changefreq: 'weekly', priority: '0.8' },
+  ...PEZZY_PRODUCT_SLUGS.map(slug => ({ path: '/products/' + slug, changefreq: 'weekly', priority: '0.7' })),
 ]
 
 function parseDate(markdown, filename) {

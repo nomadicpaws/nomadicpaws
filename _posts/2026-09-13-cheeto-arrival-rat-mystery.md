@@ -15,6 +15,8 @@ I was convinced there were rats in the house. There was evidence around the food
 
 Then Cheeto arrived. Every sign of rats disappeared.
 
+![Cheeto looking toward the camera while resting on a blanket](/images/journal-photos/cheeto-at-home.jpg)
+
 ## The suspect arrives
 
 Cats are natural rodent deterrents. I know that. A perfectly reasonable explanation is that the scent and presence of a cat convinced the rats to relocate.
@@ -22,6 +24,8 @@ Cats are natural rodent deterrents. I know that. A perfectly reasonable explanat
 The problem with the perfectly reasonable explanation was Cheeto.
 
 He seemed far too aware of where the best snacks were. He was food obsessed, knew the pantry’s inventory with unsettling confidence, and appeared to understand exactly which packages could be torn into. This was not a cat slowly learning the household. This was a cat who behaved as though he had already studied the floor plan and completed a snack-risk assessment.
+
+![Cheeto peeking out of a cardboard box indoors](/images/journal-photos/box-hideout.jpg)
 
 ## Was Cheeto keeping rats away—or coming in behind them?
 
@@ -33,11 +37,15 @@ Was he the rat, or was he chasing the rats into the house?
 
 I never found a smoking gun. I also never found more rat evidence.
 
+![Cheeto sitting upright on a white blanket](/images/journal-photos/alert-orange-tabby.jpg)
+
 ## The first Cheeto mystery
 
 The story introduced qualities I still recognize in him: confidence, intelligence, food motivation, and the ability to look completely innocent while circumstantial evidence gathers around him.
 
 Food later helped me build positive associations with his harness and practice recall. You can read how in [How to Leash Train a Cat: What Worked for Cheeto](/trail-journal/2026-08-09-how-to-leash-train-a-cat-what-worked-for-cheeto). The equipment that turned this pantry inspector into a trail companion is on [Cheeto’s trail-ready checklist](/checklist/).
+
+![Cheeto curled up on a gray blanket looking toward the camera](/images/journal-photos/quiet-cat-portrait.jpg)
 
 ## The case remains open
 

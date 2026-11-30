@@ -19,6 +19,8 @@ We headed out to Catalina State Park for an evening adventure. The desert was ri
 
 Cheeto, however, had his own priorities.
 
+![Cheeto in his harness looking across the desert under an orange sunset](/images/journal-photos/desert-sunset-portrait.jpg)
+
 ## The One Acceptable Puddle
 
 There were puddles along the trail, which isn't exactly an everyday feature of our Arizona adventures.
@@ -43,6 +45,8 @@ I'm not ready to declare Cheeto a water cat based on two trips through one highl
 
 Apparently the water just has to pass inspection first.
 
+![Cheeto sitting in his harness facing desert brush](/images/journal-photos/cheeto-desert-view.jpg)
+
 ## Spotted a Friend…?
 
 Then there was the toad.
@@ -62,6 +66,8 @@ The toad made a getaway.
 Not friend.
 
 Cheeto could only watch his prospective friendship hop away.
+
+![Cheeto walking under a bright orange desert sky](/images/journal-photos/orange-sky-walk.jpg)
 
 ## Adventure Complete
 
@@ -86,6 +92,8 @@ So apparently the final verdict is:
 The puddle was acceptable to walk through.
 
 The puddle was not acceptable to wear home.
+
+![Cheeto sprawled out asleep among rumpled blankets](/images/journal-photos/post-adventure-nap.jpg)
 
 ## The Heavens Declare
 

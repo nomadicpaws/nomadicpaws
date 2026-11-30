@@ -18,6 +18,8 @@ Packing for a hike with a cat sounds like it should require an impressive amount
 
 The items may be simple, but each one has earned its place through actual use. I’m not packing for every situation we could theoretically encounter. I’m packing for the situations Cheeto and I have already learned to expect.
 
+![Cheeto peeking out of his teal backpack beneath an orange desert sunset](/images/journal-photos/trail-backpack.jpg)
+
 ## The harness and leash
 
 Before anything else, Cheeto wears his [BuddyArmor harness and leash](/checklist/#buddyarmor-harness-leash). His first harness taught me just how easily a determined cat can back out of equipment that seems secure. The BuddyArmor harness we use now gives me much more confidence because of its secure fit while still allowing him to move comfortably on the trail.
@@ -25,6 +27,8 @@ Before anything else, Cheeto wears his [BuddyArmor harness and leash](/checklist
 The harness goes on before we leave, and the leash stays attached whenever he is outside. His recall is an additional layer of preparation, but it never replaces the physical connection between us.
 
 I’ve written more about how we built those positive associations in [How to Leash Train a Cat: What Worked for Cheeto](/trail-journal/2026-08-09-how-to-leash-train-a-cat-what-worked-for-cheeto).
+
+![Cheeto looking out through the mesh of his teal backpack](/images/journal-photos/backpack-closeup.jpg)
 
 ## The backpack that always comes with us
 
@@ -36,6 +40,8 @@ Sometimes he rides willingly. Sometimes he remains deeply convinced that the adv
 
 It also carries my wallet, which means the backpack comes with me on plenty of ordinary outings too. As a result, Cheeto gets invited on far more little adventures than he would if his carrier were stored away and only brought out for planned hikes.
 
+![Cheeto resting on rocky ground in a green harness and leash](/images/journal-photos/trail-harness-rest.jpg)
+
 ## Two bottles of water—every time
 
 Water is the heaviest thing we carry and the last thing I would consider leaving behind.
@@ -45,6 +51,8 @@ I pack two bottles regardless of how long I expect the hike to be. One may be en
 Cheeto’s bowl stays clean and ready inside his backpack pocket. Whenever he asks for water, he gets it. He knows I carry it for him, and I believe that certainty is part of what helps him remain comfortable outside.
 
 Our [collapsible water bottle and bowl setup](/checklist/#collapsible-water-bowl) keeps his water accessible without requiring me to unload the entire backpack whenever he needs a drink.
+
+![A close-up of Cheeto wearing his green harness among desert plants](/images/journal-photos/desert-harness-closeup.jpg)
 
 ## The things that stay in the backpack
 

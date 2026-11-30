@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { PEZZY_PRODUCT_SLUGS } from './lib/pezzy-product-pages.mjs'
 
 const SITE_URL = 'https://nomadicpaws.co'
 const POSTS_DIR = join(process.cwd(), '_posts')
@@ -56,6 +57,7 @@ export default async () => {
     urlEntry('/trail-journal', 'weekly', '0.8'),
     urlEntry('/checklist/', 'monthly', '0.8'),
     urlEntry('/cheetos-store/', 'weekly', '0.8'),
+    ...PEZZY_PRODUCT_SLUGS.map(slug => urlEntry('/products/' + slug, 'weekly', '0.7')),
   ]
 
   let files: string[] = []

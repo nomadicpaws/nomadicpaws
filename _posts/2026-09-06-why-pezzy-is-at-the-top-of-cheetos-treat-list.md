@@ -20,6 +20,8 @@ This wasn’t based on careful product testing or a sophisticated understanding 
 
 I was right.
 
+![Cheeto in a green harness beside a bag of Pezzy antelope treats on a rocky desert trail](/images/journal-photos/pezzy-at-sunset.jpg)
+
 ## The lionfish incident
 
 “Enthusiastic” would be a polite description of Cheeto’s reaction. The moment he realized what I had, his manners disappeared. Waiting patiently was no longer part of his belief system. There was only Cheeto, the lionfish, and the terrible injustice of my hand standing between them.
@@ -27,6 +29,8 @@ I was right.
 That reaction matters to me because cats are honest reviewers. Cheeto doesn’t care about packaging, conservation language, or whether a product fits neatly into the Nomadic Paws story. He only knows whether he wants another bite.
 
 He very much wanted another bite.
+
+![Cheeto lowering his nose toward the rocky ground beside a Pezzy bag](/images/journal-photos/pezzy-trail-sniff.jpg)
 
 ## Why these aren’t just another fish treat
 
@@ -40,6 +44,8 @@ By turning invasive species into something useful, the company creates demand fo
 
 That is the kind of conservation message I can get behind.
 
+![Cheeto walking across the rocky trail beside a purple treat bag](/images/journal-photos/pezzy-purple-bag.jpg)
+
 ## Simple treats for cats and dogs
 
 The single-ingredient varieties are exactly what they sound like: one animal protein without a long list of fillers added around it. The [Lionfish Sticks](/cheetos-store/#lionfish-sticks) that destroyed Cheeto’s dignity are made from lionfish, and the [Silver Carp Chips](/cheetos-store/#silver-carp-chips) have also been a success in our house.
@@ -47,6 +53,8 @@ The single-ingredient varieties are exactly what they sound like: one animal pro
 Cheeto may be the loudest member of the testing committee, but he isn’t the only one. The dogs enjoy Pezzy too, which makes the treats especially useful in a home where several different animals are always interested in whatever bag I just opened.
 
 Still, Cheeto’s vote carries particular weight here. He can be enthusiastic about food, but this was something else. Pezzy didn’t merely pass his test. It temporarily removed his ability to behave like a civilized house cat.
+
+![Cheeto walking across the rocks with his tail up under a sunset sky](/images/journal-photos/cheeto-treat-trail.jpg)
 
 ## Why Pezzy earned the top spot
 
