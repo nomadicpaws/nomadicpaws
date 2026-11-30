@@ -10,6 +10,7 @@ let draft
 let product
 let generation = 0
 let busy = false
+let pendingImport
 
 const contactFields = { company: 'Company', website: 'Official website (HTTPS)', category: 'Category', location: 'Location', description: 'Company description', representative: 'Representative', position: 'Position', email: 'Public professional email', phone: 'Public business phone', source: 'Source URL (HTTPS)', partnership: 'Potential partnership', notes: 'Notes', tags: 'Tags', researchedOn: 'Research date' }
 const supplierFields = { inquiry: 'Partnership inquiry notes', catalog: 'Catalog URL', pricing: 'Pricing and minimums', fulfillment: 'Fulfillment policy', shipping: 'Shipping times and locations', returns: 'Return policy', api: 'API capabilities' }
@@ -97,6 +98,10 @@ function showContacts() {
     for (const key of ['website', 'description', 'representative', 'position', 'phone', 'partnership', 'notes', 'tags', 'researchedOn']) {
       if (c[key]) details.append(make('p', contactFields[key] + ' · ' + c[key]))
     }
+    for (const rep of c.representatives || []) {
+      if (rep.email ? rep.email === c.email : rep.representative === c.representative) continue
+      details.append(make('p', [rep.representative, rep.position, rep.email, rep.verification].filter(Boolean).join(' · ')))
+    }
     row.append(details)
     return row
   }))
@@ -114,13 +119,17 @@ function render() {
   stockSelect.replaceChildren(new Option('Choose a variant', ''), ...records.stock.map(row => new Option(row.sku + ' · ' + (row.on_hand-row.reserved) + ' available', row.sku)))
   if ([...stockSelect.options].some(option => option.value === stockSelection)) stockSelect.value = stockSelection
   $('summary').replaceChildren(...[
-    records.contacts.length + ' business contacts',
+    records.contacts.length + ' of 500 unique businesses',
     records.drafts.filter(d => !d.approved_at).length + ' drafts awaiting approval',
     records.products.filter(p => !p.approved_at && !p.archived_at).length + ' listings awaiting approval',
     records.suppliers.filter(p => !p.approved_at).length + ' suppliers awaiting approval',
     records.conversations.filter(p => p.status === 'interested').length + ' interested partner conversations',
     records.settings.commerceEnabled ? 'Dynamic purchasing enabled' : 'Set up dynamic purchasing in Netlify',
   ].map(child => make('li', child)))
+  $('import-history').replaceChildren(...(records.imports || []).map(batch => {
+    const counts = JSON.parse(batch.target)
+    return make('li', new Date(batch.created_at).toLocaleString() + ' · ' + importSummary(counts))
+  }))
   $('draft-list').replaceChildren(...records.drafts.map(d => {
     const row = make('article')
     const body = make('p', d.body)
@@ -223,7 +232,45 @@ $('import-form').onsubmit = event => {
   event.preventDefault()
   const file = event.currentTarget.elements.file.files[0]
   if (!file || file.size > 250000) { status.textContent = 'Choose a CSV file under 250 KB.'; return }
-  file.text().then(csv => mutate({ action: 'import-contacts', csv })).catch(() => { status.textContent = 'The CSV file could not be read.' })
+  clearImport()
+  run(async () => {
+    const started = generation
+    const csv = await file.text()
+    const preview = await api({ action: 'preview-research-import', csv })
+    if (started !== generation || $('import-form').elements.file.files[0] !== file) return
+    const report = $('import-report')
+    report.append(make('p', importSummary(preview.counts)))
+    const list = make('ul')
+    list.append(...preview.issues.map(issue => make('li', issue)),
+      ...preview.outcomes.map(row => make('li', row.domain + ' · ' + row.action + ' · ' + row.records + ' input rows')))
+    report.append(list)
+    if (!preview.issues.length && preview.outcomes.length) {
+      pendingImport = csv
+      $('apply-import').disabled = false
+    }
+    return preview.issues.length ? 'Correct the listed errors and preview again.' : 'Review the proposed import.'
+  })
+}
+function importSummary(counts) {
+  return counts.new + ' new · ' + counts.update + ' updated · ' + counts.unchanged + ' unchanged'
+}
+function clearImport() {
+  pendingImport = undefined
+  $('apply-import').disabled = true
+  $('import-report').replaceChildren()
+}
+$('import-form').elements.file.onchange = clearImport
+$('import-form').onreset = clearImport
+$('apply-import').onclick = () => {
+  if (!pendingImport) return
+  run(async () => {
+    const started = generation
+    const result = await api({ action: 'apply-research-import', csv: pendingImport })
+    if (started !== generation) return
+    $('import-form').reset()
+    await refresh()
+    return importSummary(result.counts)
+  })
 }
 $('export').onclick = () => run(async () => {
   const href = URL.createObjectURL(await api(null, '?format=csv'))

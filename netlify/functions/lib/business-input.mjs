@@ -17,7 +17,12 @@ function httpsUrl(value, name) {
   return url
 }
 
-export const contactFields = ['company', 'website', 'category', 'location', 'description', 'representative', 'position', 'email', 'phone', 'source', 'partnership', 'notes', 'tags', 'researchedOn']
+export const contactFields = ['company', 'website', 'category', 'location', 'description', 'representative', 'position', 'email', 'phone', 'source', 'partnership', 'notes', 'tags', 'researchedOn', 'verification', 'outreachStatus']
+const heading = key => key.trim().toLowerCase().replace(/[\s_-]+/g, '')
+const aliases = { companyname:'company', organization:'company', organizationwebsite:'website', companywebsite:'website', websiteurl:'website',
+  businesscategory:'category', citystate:'location', representativename:'representative', fullname:'representative', title:'position', role:'position', jobtitle:'position',
+  professionalemail:'email', workemail:'email', sourceurl:'source', sources:'source', researchdate:'researchedOn',
+  partnershiptype:'partnership', qualificationnotes:'notes', emailverificationstatus:'verification', emailstatus:'verification' }
 
 export function contact(input) {
   const result = Object.fromEntries(contactFields.map(key => [key, field(input[key], key, key === 'notes' || key === 'description' ? 3000 : 500)]))
@@ -30,10 +35,12 @@ export function contact(input) {
   if (result.researchedOn && (!/^\d{4}-\d{2}-\d{2}$/.test(result.researchedOn) || Number.isNaN(Date.parse(result.researchedOn)))) throw invalid('Enter a research date in YYYY-MM-DD format.')
   if (result.email && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(result.email)) throw invalid('Enter one valid professional email address.')
   result.verification = 'unverified'
+  result.outreachStatus = result.outreachStatus.toLowerCase() || 'not contacted'
+  if (!['not contacted', 'researching', 'draft prepared', 'contacted', 'interested', 'declined', 'opt-out', 'bounced'].includes(result.outreachStatus)) throw invalid('Enter a supported outreach status.')
   return result
 }
 
-export function parseContacts(csv) {
+export function parseContacts(csv, issues) {
   const raw = field(csv, 'CSV', 250000, true).replace(/^\uFEFF/, '')
   const rows = []
   let row = [], cell = '', quoted = false, closed = false
@@ -58,7 +65,7 @@ export function parseContacts(csv) {
   }
   if (quoted) throw invalid('The CSV contains an unterminated quoted field.')
   rows.push([...row, cell])
-  const headers = rows.shift().map(key => key.trim().toLowerCase())
+  const headers = rows.shift().map(heading).map(key => Object.hasOwn(aliases,key) ? aliases[key] : contactFields.find(name => heading(name) === key) || key)
   if (new Set(headers).size !== headers.length || !['company', 'website', 'source'].every(key => headers.includes(key))) {
     throw invalid('Use unique CSV headings with company, website and source columns.')
   }
@@ -67,8 +74,13 @@ export function parseContacts(csv) {
     if (cells.every(value => !value.trim())) return []
     try {
       if (cells.length !== headers.length) throw invalid('The number of columns does not match the header.')
-      return [contact(Object.fromEntries(headers.map((key, i) => [key === 'researchedon' ? 'researchedOn' : key, cells[i]])))]
-    } catch (error) { throw invalid(`CSV record ${index + 2}: ${error.message}`) }
+      return [contact(Object.fromEntries(headers.map((key, i) => [key, cells[i]])))]
+    } catch (error) {
+      const message = `CSV record ${index + 2}: ${error.message}`
+      if (!issues) throw invalid(message)
+      issues.push(message)
+      return []
+    }
   })
 }
 

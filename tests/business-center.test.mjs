@@ -7,8 +7,24 @@ import { catalogResponse } from '../netlify/functions/business-products.mjs'
 import { sitemapResponse } from '../netlify/functions/sitemap.mts'
 import { contactCsv, parseContacts } from '../netlify/functions/lib/business-input.mjs'
 import { publicProducts, renderProduct } from '../netlify/functions/lib/business-catalog.mjs'
+import { researchImport, exportRows } from '../netlify/functions/lib/business-research.mjs'
 
 const contact = { company: 'Desert Cats', website: 'https://www.example.com', source: 'https://example.com/contact', email: 'shop@example.com' }
+test('research preview validates aliases and merges representatives without replacing company notes', async t => {
+  const db = new PGlite()
+  t.after(() => db.close())
+  await db.exec(await readFile(new URL('../netlify/database/migrations/202611300001_business_center.sql', import.meta.url), 'utf8'))
+  const csv = 'Company Name,Company Website,Source URL,Representative Name,Work Email,Qualification Notes\nDesert Cats,https://example.com,https://example.com/team,First Buyer,first@example.com,Existing notes\nDesert Cats,https://www.example.com,https://example.com/team,Second Buyer,second@example.com,New notes'
+  const preview = await researchImport(db,csv)
+  assert.deepEqual(preview.counts,{new:1,update:0,unchanged:0})
+  assert.equal((await db.query('SELECT id FROM business_contacts')).rows.length,0)
+  await researchImport(db,csv,true)
+  assert.equal((await researchImport(db,csv,true)).counts.unchanged,1)
+  const [{ details }] = (await db.query('SELECT details FROM business_contacts')).rows
+  assert.equal(details.notes,'Existing notes')
+  assert.deepEqual(exportRows([details]).map(row=>row.email),['first@example.com','second@example.com'])
+  assert.equal((await researchImport(db,csv+'\nBad,,,')).issues.length,1)
+})
 const listing = { slug: 'window-scratcher', name: 'Window Scratcher', description: 'Test </script><img src=x>', sku: 'TEST-1', price: '79.95', shipping: 'Ships from Arizona', category: 'Cat Furniture', seoTitle: 'Window Scratcher | Nomadic Paws', seoDescription: 'A test listing', image: '/images/scratcher.jpg', alt: 'Scratcher by a window', availability: 'InStock', fulfillment: 'handmade' }
 
 test('CSV validates structure and sources, imports quoted records and exports spreadsheet-safe text', () => {

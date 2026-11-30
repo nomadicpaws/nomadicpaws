@@ -26,9 +26,13 @@
 </ol></details></section>
 <section id="contacts"><h2>Business contacts</h2>
 <details><summary>Add a contact</summary><form id="contact-form"><div class="fields" id="contact-fields"></div><button>Save contact</button></form></details>
+<p><a href="/admin/business/prospect-template.csv" download>Download prospect CSV template</a></p>
+<details><summary>CSV field guide</summary><p>Require company, website and source. Use one HTTPS source URL per row and YYYY-MM-DD for researchedOn. Leave unknown fields blank. Use one row per representative and repeat the company website. Remove the fictional examples before importing.</p><p>Outreach status accepts not contacted, researching, draft prepared, contacted, interested, declined, opt-out and bounced. Imported emails start unverified. Categories and partnership types are free text.</p></details>
 <form id="import-form"><label>CSV file <input name="file" type="file" accept=".csv,text/csv" required></label>
 <p>Include company, website and source columns. Up to 500 records per import.</p>
-<button>Import contacts</button> <button id="export" type="button">Export contacts</button></form>
+<button>Preview import</button> <button id="apply-import" type="button" disabled>Apply import</button> <button id="export" type="button">Export contacts</button></form>
+<div id="import-report" aria-live="polite"></div>
+<details><summary>Recent imports</summary><ul id="import-history"></ul></details>
 <label>Search contacts <input id="search" type="search" placeholder="Company, category or location"></label>
 <ul id="contact-list"></ul>
 </section>
@@ -61,6 +65,7 @@
 </form><div id="conversation-list"></div></section>
 <section id="settings"><h2>Integration settings</h2>
 <p id="apollo-state"></p><p>To configure Apollo, set <code>APOLLO_API_KEY</code> in Netlify’s Functions environment. Contact CSV imports are available now.</p>
+<p>A connection in ChatGPT does not configure this dashboard. Use CSV for independent research. The dashboard lookup requires an eligible Apollo account and endpoint-specific key. Prospect discovery, enrichment and export credits are unavailable through this dashboard.</p>
 <form id="apollo-form" hidden><label>Business to research <select name="contactId" required></select></label>
 <button>Search for relevant job titles</button><ul id="apollo-results" aria-live="polite"></ul></form>
 <p id="commerce-state"></p><p>Zoho correspondence can be linked by thread or message reference. Use the private Zoho connector for mailbox search and unsent drafts.</p>

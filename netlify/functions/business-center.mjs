@@ -3,6 +3,7 @@ import { getDatabase } from '@netlify/database'
 import { adjustStock, transaction } from './lib/commerce-db.mjs'
 import { contact, contactCsv, field, invalid, parseContacts, product, revision, uuid } from './lib/business-input.mjs'
 import { searchApolloDomain } from './lib/business-apollo.mjs'
+import { exportRows, researchImport } from './lib/business-research.mjs'
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 const json = (data, status = 200) => Response.json(data, { status, headers })
@@ -46,6 +47,7 @@ function updated(result) {
 
 export async function change(db, input) {
   switch (input.action) {
+    case 'apply-research-import': return researchImport(db, input.csv, true)
     case 'add-contact':
     case 'import-contacts': {
       const entries = input.action === 'add-contact' ? [contact(input)] : parseContacts(input.csv)
@@ -170,19 +172,21 @@ export default async function business(request) {
       const contacts = (await pool.query('SELECT id,details FROM business_contacts ORDER BY lower(company),domain')).rows
         .map(({ id, details }) => ({ ...details, id }))
       if (new URL(request.url).searchParams.get('format') === 'csv') {
-        return new Response(contactCsv(contacts), { headers: { ...headers, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="business-contacts.csv"' } })
+        return new Response(contactCsv(exportRows(contacts)), { headers: { ...headers, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="business-contacts.csv"' } })
       }
-      const [drafts, products, suppliers, conversations, stock] = await Promise.all([
+      const [drafts, products, suppliers, conversations, stock, imports] = await Promise.all([
         pool.query('SELECT * FROM business_drafts ORDER BY updated_at DESC'),
         pool.query('SELECT * FROM business_products ORDER BY updated_at DESC'),
         pool.query('SELECT * FROM business_suppliers ORDER BY updated_at DESC'),
         pool.query('SELECT * FROM business_conversations ORDER BY updated_at DESC'),
         pool.query('SELECT i.sku,i.on_hand,i.reserved FROM business_variants v JOIN commerce_inventory i USING (sku)'),
+        pool.query("SELECT created_at,target FROM business_audit WHERE action='apply-research-import' ORDER BY id DESC LIMIT 20"),
       ])
-      return json({ contacts, drafts: drafts.rows, products: products.rows, suppliers: suppliers.rows, conversations: conversations.rows, stock: stock.rows,
+      return json({ contacts, drafts: drafts.rows, products: products.rows, suppliers: suppliers.rows, conversations: conversations.rows, stock: stock.rows, imports: imports.rows,
         settings: { commerceEnabled: process.env.BUSINESS_COMMERCE_ENABLED === 'true', apolloKeyConfigured: Boolean(process.env.APOLLO_API_KEY) } })
     }
     const input = await boundedJson(request)
+    if (input.action === 'preview-research-import') return json(await researchImport(pool, input.csv))
     if (input.action === 'apollo-search') {
       const { rows } = await pool.query('SELECT domain FROM business_contacts WHERE id=$1', [uuid(input.contactId)])
       if (!rows.length) throw invalid('Select a contact to research.', 404)
