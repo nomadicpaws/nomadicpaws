@@ -8,7 +8,7 @@ const origin = 'https://nomadicpaws.co'
 const store = await readFile(join(root, 'Cheetos-store', 'index.html'), 'utf8')
 const schemaPattern = /<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/
 const catalog = JSON.parse(store.match(schemaPattern)[1]).itemListElement
-const sectionPattern = /<header class="np-store-hero">[\s\S]*?(?=<section class="np-review-section")/
+const sectionPattern = /<header class="np-store-hero">[\s\S]*?(?=<p class="np-treats-grid-label"><a href="\/shipping-returns\/"|<section class="np-review-section")/
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
 for (const slug of PEZZY_PRODUCT_SLUGS) {
