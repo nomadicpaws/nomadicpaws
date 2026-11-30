@@ -15,6 +15,8 @@ There is a moment many people with adventurous cats eventually have: your cat fi
 
 For Cheeto, that moment came with a lizard.
 
+![Cheeto glancing back over his shoulder from a white cushion](/images/journal-photos/cheeto-in-their-element.jpg)
+
 ## The moment “no” became more than a word
 
 The lizard did not make it. I do not need to make that part graphic, but I also do not want to turn Cheeto into a tiny orange saint for the sake of a prettier story. He is a cat. Hunting is natural to him, and sometimes nature is difficult to watch up close.

@@ -15,6 +15,8 @@ This happened early in his career as a member of the household, before he had es
 
 I had the bag in my hand. Cheeto had a plan.
 
+![Cheeto mid-meow, perched on a wicker basket in front of his carrier](/images/journal-photos/very-vocal-cheeto.jpg)
+
 ## The entire bag
 
 He did not delicately steal one chip. He did not wait for me to drop something. He took the entire bag straight out of my hand and ran under the bed with it.

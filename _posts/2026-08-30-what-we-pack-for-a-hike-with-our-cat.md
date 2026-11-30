@@ -18,6 +18,8 @@ Packing for a hike with a cat sounds like it should require an impressive amount
 
 The items may be simple, but each one has earned its place through actual use. I’m not packing for every situation we could theoretically encounter. I’m packing for the situations Cheeto and I have already learned to expect.
 
+![Cheeto peeking out of his teal backpack beneath an orange desert sunset](/images/journal-photos/trail-backpack.jpg)
+
 ## The harness and leash
 
 Before anything else, Cheeto wears his [BuddyArmor harness and leash](/checklist/#buddyarmor-harness-leash). His first harness taught me just how easily a determined cat can back out of equipment that seems secure. The BuddyArmor harness we use now gives me much more confidence because of its secure fit while still allowing him to move comfortably on the trail.

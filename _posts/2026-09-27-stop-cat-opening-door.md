@@ -15,6 +15,8 @@ In our home, that means furniture placement is partly an interior-design decisio
 
 The problem is not that he opens the door. The goal is for him never to learn that he probably can.
 
+![Cheeto sitting on a cat-tree perch beside a window at night](/images/journal-photos/window-lookout.jpg)
+
 ## Never provide the launch pad
 
 Cheeto watches, experiments, and remembers. He is leash trained, understands recall, learns tricks, and solves food-related problems with speed that would be admirable if I were not usually the obstacle.

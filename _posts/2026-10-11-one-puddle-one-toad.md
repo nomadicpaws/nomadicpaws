@@ -19,6 +19,8 @@ We headed out to Catalina State Park for an evening adventure. The desert was ri
 
 Cheeto, however, had his own priorities.
 
+![Cheeto in his harness looking across the desert under an orange sunset](/images/journal-photos/desert-sunset-portrait.jpg)
+
 ## The One Acceptable Puddle
 
 There were puddles along the trail, which isn't exactly an everyday feature of our Arizona adventures.

@@ -15,6 +15,8 @@ I was convinced there were rats in the house. There was evidence around the food
 
 Then Cheeto arrived. Every sign of rats disappeared.
 
+![Cheeto looking toward the camera while resting on a blanket](/images/journal-photos/cheeto-at-home.jpg)
+
 ## The suspect arrives
 
 Cats are natural rodent deterrents. I know that. A perfectly reasonable explanation is that the scent and presence of a cat convinced the rats to relocate.
