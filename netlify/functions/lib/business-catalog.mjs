@@ -25,6 +25,7 @@ ${shopping ? '<link rel="stylesheet" href="/css/store-cart.css"><script defer sr
 <meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}">
 <meta property="og:url" content="${e(canonical)}"><meta property="og:type" content="website">
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
+<meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(description)}">
 ${image ? `<meta property="og:image" content="${e(site + image)}">` : ''}${jsonLd}
 </head><body><header><nav aria-label="Site"><a href="/">Nomadic Paws</a> <a href="/cheetos-store/">Shop</a> <a href="/trail-journal">Trail Journal</a></nav></header>
 <main>${body}</main></body></html>`
@@ -53,5 +54,7 @@ export function renderProduct({ slug, details: p }, variants = []) {
   return page(p.seoTitle, p.seoDescription, path, `<nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/products/">Products</a></nav>
 <h1>${e(p.name)}</h1><div class="product"><div>${images.map(({ image, alt }) => `<img src="${e(image)}" alt="${e(alt)}">`).join('')}</div><div>
 <p>${e(p.category)}</p>${shopping ? '' : `<p>$${e(p.price)} · ${e(availability)}</p>`}<p class="copy">${e(p.description)}</p>${choices}
-<h2>Shipping</h2><p class="copy">${e(p.shipping)}</p><p><a href="/cheetos-store/">Visit Cheeto’s Store</a></p></div></div>`, p.image, [item, breadcrumbs], shopping)
+<h2>Shipping</h2><p class="copy">${e(p.shipping)}</p>
+${p.journal ? `<h2>From the Trail Journal</h2><p><a href="${e(p.journal.path)}">${e(p.journal.title)}</a></p>` : ''}
+<p><a href="/cheetos-store/">Visit Cheeto’s Store</a></p></div></div>`, p.image, [item, breadcrumbs], shopping)
 }

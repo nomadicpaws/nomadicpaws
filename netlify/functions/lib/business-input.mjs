@@ -127,6 +127,22 @@ export function revision(value) {
   return value
 }
 
+export function supplierProduct(input) {
+  const slug = field(input.slug, 'slug', 100, true)
+  if (!/^(?!.*--)[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || storefrontListings.some(row => row.slug === slug)) throw invalid('Choose a unique product slug.')
+  const details = Object.fromEntries(Object.entries({ name:120, supplierSku:120, shipping:1000, qualityNotes:2000 }).map(([key,max]) =>
+    [key,field(input[key],key,max,key === 'name' || key === 'supplierSku')]))
+  for (const key of ['price','cost','freight','otherCost']) {
+    const amount = field(input[key], key, 12)
+    if (amount && !/^\d{1,6}(?:\.\d{1,2})?$/.test(amount)) throw invalid('Enter valid USD amounts.')
+    details[key] = amount
+  }
+  const stock = field(input.supplierStock,'supplier stock',8)
+  if (stock && !/^\d{1,8}$/.test(stock)) throw invalid('Enter supplier stock as a whole number.')
+  return { slug, details: { ...details, supplierStock:stock, supplierId:uuid(input.supplierId),
+    source:httpsUrl(input.source,'supplier product URL').href, fulfillment:'dropship' } }
+}
+
 export function uuid(value) {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) throw invalid('Select a valid record.')
   return value

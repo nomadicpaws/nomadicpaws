@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { getDatabase } from '@netlify/database'
 import { adjustStock, transaction } from './lib/commerce-db.mjs'
-import { contact, contactCsv, field, invalid, parseContacts, product, revision, uuid } from './lib/business-input.mjs'
+import { CATALOG } from './lib/commerce-catalog.mjs'
+import { contact, contactCsv, field, invalid, parseContacts, product, supplierProduct, revision, uuid } from './lib/business-input.mjs'
 import { searchApolloDomain } from './lib/business-apollo.mjs'
 import { exportRows, researchImport } from './lib/business-research.mjs'
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 const json = (data, status = 200) => Response.json(data, { status, headers })
+const stockedStorefront = CATALOG.filter(product => !product.components)
 
 async function owner(request) {
   const origin = process.env.BUSINESS_IDENTITY_ORIGIN
@@ -92,7 +94,18 @@ export async function change(db, input) {
         ? await db.query(`INSERT INTO business_products (slug,details) VALUES ($1,$2)
           ON CONFLICT DO NOTHING RETURNING slug`, [slug, details])
         : await db.query(`UPDATE business_products SET details=$2, revision=revision+1, updated_at=now()
-          WHERE slug=$1 AND revision=$3 AND approved_at IS NULL AND archived_at IS NULL RETURNING slug`, [slug, details, version])
+          WHERE slug=$1 AND revision=$3 AND approved_at IS NULL AND archived_at IS NULL
+          AND details->>'fulfillment' IS DISTINCT FROM 'dropship' RETURNING slug`, [slug, details, version])
+      return { target: updated(result).slug }
+    }
+    case 'save-supplier-product': {
+      const { slug, details } = supplierProduct(input)
+      if (!(await db.query('SELECT 1 FROM business_suppliers WHERE id=$1',[details.supplierId])).rowCount) throw invalid('Choose an existing supplier.')
+      const version = revision(input.revision)
+      const result = version === 0 ? await db.query(`INSERT INTO business_products (slug,details) VALUES ($1,$2)
+        ON CONFLICT DO NOTHING RETURNING slug`, [slug, details]) : await db.query(`UPDATE business_products
+        SET details=$2, revision=revision+1, updated_at=now() WHERE slug=$1 AND revision=$3 AND approved_at IS NULL
+        AND archived_at IS NULL AND details->>'fulfillment'='dropship' RETURNING slug`, [slug,details,version])
       return { target: updated(result).slug }
     }
     case 'approve-product': {
@@ -101,7 +114,8 @@ export async function change(db, input) {
       if (schedule && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(schedule) || Number.isNaN(Date.parse(schedule)))) throw invalid('Use a valid UTC publication date.')
       const result = await db.query(`UPDATE business_products SET approved_at=now(),
         publish_at=coalesce($3::timestamptz,now()), revision=revision+1, updated_at=now()
-        WHERE slug=$1 AND revision=$2 AND approved_at IS NULL AND archived_at IS NULL RETURNING slug,details`,
+        WHERE slug=$1 AND revision=$2 AND approved_at IS NULL AND archived_at IS NULL
+        AND details->>'fulfillment' IS DISTINCT FROM 'dropship' RETURNING slug,details`,
       [slug, revision(input.revision), schedule || null])
       const listing = updated(result)
       const variants = listing.details.variants || []
@@ -139,7 +153,8 @@ export async function change(db, input) {
     }
     case 'adjust-variant-stock': {
       const sku = field(input.sku,'SKU',60,true)
-      if (!(await db.query('SELECT 1 FROM business_variants WHERE sku=$1',[sku])).rowCount) throw invalid('Select a registered variant.')
+      if (!stockedStorefront.some(product => product.sku === sku) &&
+          !(await db.query('SELECT 1 FROM business_variants WHERE sku=$1',[sku])).rowCount) throw invalid('Select a registered stock item.')
       const adjustment = await adjustStock(db, uuid(input.requestId), sku, input.delta, input.reason)
       return { target: sku, adjustment }
     }
@@ -179,7 +194,9 @@ export default async function business(request) {
         pool.query('SELECT * FROM business_products ORDER BY updated_at DESC'),
         pool.query('SELECT * FROM business_suppliers ORDER BY updated_at DESC'),
         pool.query('SELECT * FROM business_conversations ORDER BY updated_at DESC'),
-        pool.query('SELECT i.sku,i.on_hand,i.reserved FROM business_variants v JOIN commerce_inventory i USING (sku)'),
+        pool.query(`SELECT i.sku,i.on_hand,i.reserved FROM commerce_inventory i
+          WHERE i.sku=ANY($1::text[]) OR EXISTS (SELECT 1 FROM business_variants v WHERE v.sku=i.sku)
+          ORDER BY i.sku`, [stockedStorefront.map(product => product.sku)]),
         pool.query("SELECT created_at,target FROM business_audit WHERE action='apply-research-import' ORDER BY id DESC LIMIT 20"),
       ])
       return json({ contacts, drafts: drafts.rows, products: products.rows, suppliers: suppliers.rows, conversations: conversations.rows, stock: stock.rows, imports: imports.rows,

@@ -18,7 +18,8 @@ export const storefrontListings = CATALOG.map(product => {
     details: { name: product.name, description, seoTitle: product.name + ' | Nomadic Paws',
       seoDescription: description, category: 'Pet Treats', ...primary, sku: product.sku, gallery,
       price: (product.unitPriceCents / 100).toFixed(2), availability: 'OutOfStock',
-      shipping: 'Shipping and applicable tax are shown at checkout.' },
+      shipping: 'Shipping and applicable tax are shown at checkout.',
+      journal: { path: '/trail-journal/2026-08-09-how-to-leash-train-a-cat-what-worked-for-cheeto', title: 'How to Leash Train a Cat: What Worked for Cheeto' } },
   }
 })
 

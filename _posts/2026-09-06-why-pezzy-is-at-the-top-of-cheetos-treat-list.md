@@ -11,7 +11,7 @@ date: 2026-08-30T13:33:00.000-07:00
 
 I knew before Cheeto ever tasted one.
 
-I saw that Pezzy made pet treats from [lionfish](/cheetos-store/#lionfish-sticks), and something in me immediately said, *My cat is going to lose his mind over these.*
+I saw that Pezzy made pet treats from [lionfish](/products/pezzy-lionfish-sticks), and something in me immediately said, *My cat is going to lose his mind over these.*
 
 This wasn’t based on careful product testing or a sophisticated understanding of his palate. I just know my cat. Lionfish in treat form looked exactly like the kind of thing that would turn my ordinarily gentlemanly orange boy into someone with no respect for personal space.
 
@@ -29,7 +29,7 @@ He very much wanted another bite.
 
 Cheeto’s reaction got my attention, but Pezzy’s mission is what put the treats at the top of my list.
 
-Pezzy makes single- and limited-ingredient treats for cats and dogs using invasive species such as [lionfish](/cheetos-store/#lionfish-sticks), [silver carp](/cheetos-store/#silver-carp-chips), and [devil fish](/cheetos-store/#devil-fish-strips). These animals can cause serious damage when they become established outside their native ecosystems. Removing them helps native wildlife—but removal on a meaningful scale requires people to have a reason to keep catching them.
+Pezzy makes single- and limited-ingredient treats for cats and dogs using invasive species such as [lionfish](/products/pezzy-lionfish-sticks), [silver carp](/products/pezzy-silver-carp-chips), and [devil fish](/products/pezzy-devil-fish-strips). These animals can cause serious damage when they become established outside their native ecosystems. Removing them helps native wildlife—but removal on a meaningful scale requires people to have a reason to keep catching them.
 
 Pezzy helps create that reason.
 

@@ -9,6 +9,26 @@ import { contactCsv, parseContacts } from '../netlify/functions/lib/business-inp
 import { publicProducts, renderProduct } from '../netlify/functions/lib/business-catalog.mjs'
 import { researchImport, exportRows } from '../netlify/functions/lib/business-research.mjs'
 import { storefrontListings } from '../netlify/functions/lib/storefront-listings.mjs'
+import { feedResponse, shoppingFeedXml } from '../netlify/functions/shopping-feed.mjs'
+
+test('shopping feed reflects stock and price and restricts its approved routes and products', async () => {
+  const stock = storefrontListings.map(({ storefrontProduct }) => ({ ...storefrontProduct, stock: 3 }))
+  stock.push({ sku:'NP-BC-WMCS0001', active:true, stock:50, unitPriceCents:13600 })
+  stock.find(p => p.sku === 'NP-PEZ-LION').stock = 0
+  stock.find(p => p.sku === 'NP-PEZ-NILGAI').active = false
+  stock.find(p => p.sku === 'NP-PEZ-CARP').unitPriceCents = 1800
+  const xml = shoppingFeedXml(stock)
+  assert.match(xml, /NP-PEZ-LION.*out_of_stock/)
+  assert.match(xml, /NP-PEZ-CARP.*18\.00 USD/)
+  assert.doesNotMatch(xml, /NP-PEZ-NILGAI|NP-BC-WMCS0001|NP-PEZ-BUNDLE3/)
+  const production = new Request('https://nomadicpaws.co/feeds/products.xml')
+  assert.equal((await feedResponse(production, async () => stock, {})).status,404)
+  assert.equal((await feedResponse(production, async () => stock, {SHOPPING_FEED_ENABLED:'true'})).status,503)
+  assert.equal((await feedResponse(new Request('https://nomadicpaws.netlify.app/feeds/products.xml'), async () => stock, {})).status,404)
+  const preview = await feedResponse(new Request('https://deploy-preview-3--nomadicpaws.netlify.app/feeds/products.xml'), async () => stock, {})
+  assert.equal(preview.status,200)
+  assert.equal(preview.headers.get('X-Robots-Tag'),'noindex')
+})
 
 test('existing products have standalone pages linked to their exact cart IDs and live stock', async () => {
   assert.equal(storefrontListings.length, 5)

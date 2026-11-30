@@ -4,16 +4,21 @@ const workspace = $('workspace')
 const status = $('status')
 const draftForm = $('draft-form')
 const productForm = $('product-form')
+const supplierProductForm = $('supplier-product-form')
 const blank = () => ({ contacts: [], drafts: [], products: [], suppliers: [], conversations: [], stock: [], settings: {} })
 let records = blank()
 let draft
 let product
+let supplierProductDraft
 let generation = 0
 let busy = false
 let pendingImport
 
 const contactFields = { company: 'Company', website: 'Official website (HTTPS)', category: 'Category', location: 'Location', description: 'Company description', representative: 'Representative', position: 'Position', email: 'Public professional email', phone: 'Public business phone', source: 'Source URL (HTTPS)', partnership: 'Potential partnership', notes: 'Notes', tags: 'Tags', researchedOn: 'Research date' }
 const supplierFields = { inquiry: 'Partnership inquiry notes', catalog: 'Catalog URL', pricing: 'Pricing and minimums', fulfillment: 'Fulfillment policy', shipping: 'Shipping times and locations', returns: 'Return policy', api: 'API capabilities' }
+const supplierProductFields = { slug:'URL slug', name:'Product name', supplierSku:'Supplier SKU', source:'Supplier product URL',
+  price:'Proposed retail price (USD)', cost:'Supplier unit cost (USD)', freight:'Freight per unit (USD)', otherCost:'Other cost per unit (USD)',
+  supplierStock:'Supplier stock at time of research', shipping:'Shipping estimate', qualityNotes:'Sample, quality and safety notes' }
 const productFields = { slug: 'URL slug', name: 'Product name', description: 'Original description', sku: 'Product reference SKU', category: 'Category', price: 'Price of lowest-priced variant (USD)', shipping: 'Shipping information', seoTitle: 'SEO title', seoDescription: 'Search description', image: 'Image path under /images/', alt: 'Image alt text', availability: 'Availability', fulfillment: 'Fulfillment', taxCode: 'Confirmed Stripe product tax code', variantLines: 'Variants, one per line: NP-BC-SKU | label | USD price | opening stock' }
 const make = (tag, value) => Object.assign(document.createElement(tag), { textContent: value || '' })
 
@@ -32,6 +37,7 @@ function buildFields(id, fields, required) {
 buildFields('contact-fields', contactFields, ['company', 'website', 'source'])
 buildFields('product-fields', productFields, Object.keys(productFields).filter(key => !['taxCode', 'variantLines'].includes(key)))
 buildFields('supplier-fields', supplierFields, ['catalog'])
+buildFields('supplier-product-fields', supplierProductFields, ['slug','name','supplierSku','source'])
 
 async function api(payload, format = '') {
   const auth = window.netlifyIdentity?.currentUser()
@@ -114,9 +120,14 @@ function render() {
   select.replaceChildren(new Option('Choose a contact', ''), ...records.contacts.filter(c => c.email).map(c => new Option(c.company + ' · ' + c.email, c.id)))
   select.value = [...select.options].some(option => option.value === selection) ? selection : ''
   renderPartnerships()
+  const supplierSelect = supplierProductForm.elements.supplierId
+  const selectedSupplier = supplierSelect.value
+  supplierSelect.replaceChildren(new Option('Choose a supplier',''), ...records.suppliers.map(row =>
+    new Option(records.contacts.find(contact => contact.id === row.contact_id)?.company || row.id, row.id)))
+  if ([...supplierSelect.options].some(option => option.value === selectedSupplier)) supplierSelect.value = selectedSupplier
   const stockSelect = $('stock-form').elements.sku
   const stockSelection = stockSelect.value
-  stockSelect.replaceChildren(new Option('Choose a variant', ''), ...records.stock.map(row => new Option(row.sku + ' · ' + (row.on_hand-row.reserved) + ' available', row.sku)))
+  stockSelect.replaceChildren(new Option('Choose a stock item', ''), ...records.stock.map(row => new Option(row.sku + ' · ' + (row.on_hand-row.reserved) + ' available', row.sku)))
   if ([...stockSelect.options].some(option => option.value === stockSelection)) stockSelect.value = stockSelection
   $('summary').replaceChildren(...[
     records.contacts.length + ' of 500 unique businesses',
@@ -145,6 +156,23 @@ function render() {
   }))
   $('product-list').replaceChildren(...records.products.map(p => {
     const row = make('article')
+    if (p.details.fulfillment === 'dropship') {
+      const d = p.details
+      const knownCosts = [d.cost,d.freight,d.otherCost].every(value => value !== '')
+      row.append(make('h3', d.name), make('p', p.archived_at ? 'Archived supplier draft' : 'Supplier draft · publication disabled'),
+        make('p', [d.supplierSku,d.shipping,d.qualityNotes].filter(Boolean).join(' · ')))
+      if (knownCosts && d.price) {
+        const landed = Number(d.cost) + Number(d.freight) + Number(d.otherCost)
+        row.append(make('p', `Landed cost $${landed.toFixed(2)} · $${(Number(d.price)-landed).toFixed(2)} before fees and returns`))
+      }
+      if (!p.archived_at) row.append(action('Edit supplier draft', () => {
+        supplierProductDraft = p
+        $('supplier-product-entry').open = true
+        fill(supplierProductForm, { ...d, slug:p.slug })
+        supplierProductForm.elements.slug.readOnly = true
+      }))
+      return row
+    }
     const state = p.archived_at ? 'Archived' : !p.approved_at ? 'Draft' : Date.parse(p.publish_at) > Date.now() ? 'Scheduled for ' + new Date(p.publish_at).toLocaleString() : 'Published'
     row.append(make('h3', p.details.name), make('p', [state, p.details.category, '$' + p.details.price, p.details.seoTitle, p.details.seoDescription].join(' · ')), make('p', p.details.description))
     const image = make('img')
@@ -327,6 +355,11 @@ productForm.onsubmit = event => {
   mutate({ ...values(productForm), action: 'save-product', revision: product?.revision || 0 }, 'Listing draft saved.', productForm)
 }
 productForm.onreset = () => { product = null; productForm.elements.slug.readOnly = false }
+supplierProductForm.onsubmit = event => {
+  event.preventDefault()
+  mutate({ ...values(supplierProductForm), action:'save-supplier-product', revision:supplierProductDraft?.revision || 0 }, 'Supplier draft saved.', supplierProductForm)
+}
+supplierProductForm.onreset = () => { supplierProductDraft = null; supplierProductForm.elements.slug.readOnly = false }
 
 const identity = window.netlifyIdentity
 if (!identity) {

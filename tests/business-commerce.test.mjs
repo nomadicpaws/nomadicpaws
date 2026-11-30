@@ -66,6 +66,11 @@ test('approved variants participate in mixed orders and durable existing Stripe 
   await changeTx(supplier)
   await assert.rejects(changeTx({ action:'approve-supplier',id:target,revision:1 }),{status:409})
   await changeTx({ action:'approve-supplier',id:target,revision:2 })
+  await changeTx({ action:'save-supplier-product', slug:'supplier-fixture', revision:0, name:'Supplier Fixture',
+    supplierId:target, supplierSku:'TEST-1', source:'https://example.com/catalog', price:'24.00', cost:'8.00', freight:'4.00', otherCost:'0' })
+  await assert.rejects(changeTx({ action:'approve-product', slug:'supplier-fixture', revision:1 }), { status:409 })
+  await assert.rejects(changeTx({ ...listing, action:'save-product', slug:'supplier-fixture', revision:1 }), { status:409 })
+  assert.deepEqual((await db.query("SELECT approved_at FROM business_products WHERE slug='supplier-fixture'")).rows,[{ approved_at:null }])
   const ref = { action:'save-conversation',contactId,externalRef:'zoho-fixture',state:'interested',summary:'Potential partnership.' }
   await changeTx(ref)
   await changeTx({ ...ref,state:'opt-out' })
