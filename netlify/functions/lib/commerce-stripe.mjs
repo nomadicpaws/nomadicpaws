@@ -4,6 +4,7 @@ export function commerceConfig(env = process.env, { allowDisabled = false } = {}
   if (!allowDisabled && env.COMMERCE_ENABLED !== 'true') throw commerceError('Checkout is being prepared. Please check back soon.', 503);
   const mode = env.COMMERCE_MODE;
   if (!['test', 'live'].includes(mode)) throw commerceError('Payment environment is not configured.', 503);
+  if (mode === 'live' && env.CONTEXT && env.CONTEXT !== 'production') throw commerceError('Non-production deploys require Stripe test mode.', 503);
   if (mode === 'live' && env.COMMERCE_LIVE_APPROVED !== 'true') throw commerceError('Live checkout has not been enabled.', 503);
   const key = env.STRIPE_SECRET_KEY || '';
   if (!key.startsWith(mode === 'test' ? 'sk_test_' : 'sk_live_')) throw commerceError('Payment credentials do not match the environment.', 503);

@@ -1,6 +1,7 @@
 import { getDatabase } from '@netlify/database';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { CATALOG, availableStock, commerceError } from './commerce-catalog.mjs';
+import { lockSellableVariants, sellableVariants } from './business-variants.mjs';
 
 export function statusToken(id, secret = process.env.COMMERCE_STATUS_SECRET || '') {
   if (secret.length < 32) throw commerceError('Order verification is not configured.', 503);
@@ -19,7 +20,8 @@ export async function transaction(run, pool = getDatabase().pool) {
 }
 export async function products() {
   const result = await getDatabase().pool.query('SELECT * FROM commerce_inventory');
-  return CATALOG.map(product => ({ ...product, stock: product.active ? availableStock(product, result.rows) : 0 }));
+  const existing = CATALOG.map(product => ({ ...product, stock: product.active ? availableStock(product, result.rows) : 0 }));
+  return process.env.BUSINESS_COMMERCE_ENABLED === 'true' ? [...existing, ...await sellableVariants()] : existing;
 }
 export async function getOrder(id) {
   return (await getDatabase().pool.query('SELECT * FROM commerce_orders WHERE id=$1', [id])).rows[0] || null;
@@ -30,9 +32,10 @@ export async function reserveOrder(id, priced, method, mode, hash, pool, tendere
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [id]);
     const existing = (await client.query('SELECT * FROM commerce_orders WHERE id=$1', [id])).rows[0];
     if (existing) {
-      if (existing.request_hash !== hash) throw commerceError('This request ID belongs to a different order.', 409);
+      if (existing.request_hash !== hash || existing.mode !== mode) throw commerceError('This request ID belongs to a different order.', 409);
       return existing;
     }
+    if (!(await lockSellableVariants(client, priced.items))) throw Object.assign(commerceError('One or more listings are no longer available.', 409), {code:'out_of_stock'});
     for (const effect of priced.effects) {
       const row = (await client.query('SELECT * FROM commerce_inventory WHERE sku=$1 FOR UPDATE', [effect.sku])).rows[0];
       if (!row || row.on_hand - row.reserved < effect.quantity) throw Object.assign(commerceError('One or more items no longer have enough stock.', 409), {code:'out_of_stock'});
@@ -127,8 +130,11 @@ export async function limitCheckout(clientKey) {
   if (result.rows[0].attempts > 10) throw commerceError('Too many new checkout attempts. Please wait 15 minutes.', 429);
 }
 export async function adjustInventory(id, sku, delta, reason, pool) {
-  if (!CATALOG.some(p => p.sku === sku && !p.components) || !Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 10000 || typeof reason !== 'string' || reason.trim().length < 3 || reason.length > 200) throw commerceError('A valid SKU, quantity change and reason are required.');
-  return transaction(async client => {
+  if (!CATALOG.some(p => p.sku === sku && !p.components)) throw commerceError('A valid SKU, quantity change and reason are required.');
+  return transaction(client => adjustStock(client,id,sku,delta,reason), pool);
+}
+export async function adjustStock(client, id, sku, delta, reason) {
+    if (!Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 10000 || typeof reason !== 'string' || reason.trim().length < 3 || reason.length > 200) throw commerceError('A valid quantity change and reason are required.');
     await client.query('SELECT * FROM commerce_inventory WHERE sku=$1 FOR UPDATE', [sku]);
     const old = (await client.query('SELECT * FROM commerce_stock_movements WHERE request_id=$1 AND sku=$2', [id, sku])).rows[0];
     if (old) { if (old.quantity_delta !== delta || old.reason !== reason) throw commerceError('This adjustment ID is already used.', 409); return { duplicate: true }; }
@@ -136,5 +142,4 @@ export async function adjustInventory(id, sku, delta, reason, pool) {
     if (!updated.rowCount) throw commerceError('Stock cannot be less than reserved inventory.', 409);
     await client.query('INSERT INTO commerce_stock_movements(request_id,sku,quantity_delta,reason) VALUES ($1,$2,$3,$4)', [id, sku, delta, reason]);
     return updated.rows[0];
-  }, pool);
 }

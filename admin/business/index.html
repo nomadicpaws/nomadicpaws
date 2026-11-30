@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Business Center | Nomadic Paws</title>
+<link rel="stylesheet" href="/admin/business/business.css">
+<script src="https://unpkg.com/netlify-identity-widget@1.9.2/build/netlify-identity-widget.js" integrity="sha384-dy2tW8xkhLIj8lZR42MCwZhhDb2cCewZiw0uA65CMpdHiJzL+iubx7HzHcCXU2rW" crossorigin="anonymous" defer></script>
+<script src="/admin/business/business.js" type="module"></script>
+</head>
+<body>
+<header><nav aria-label="Administration"><a href="/admin/">Trail Journal</a> <a href="/products/">Product Catalog</a></nav></header>
+<main>
+<h1>Nomadic Paws Business Center</h1>
+<button id="session" type="button">Sign in</button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="workspace" hidden>
+<nav class="jump" aria-label="Business Center"><a href="#attention">Action center</a> <a href="#contacts">Contacts</a> <a href="#drafts">Email drafts</a> <a href="#products">Product listings</a> <a href="#suppliers">Suppliers</a> <a href="#correspondence">Correspondence</a> <a href="#settings">Settings</a></nav>
+<section id="attention"><h2>Action center</h2><ul id="summary"></ul>
+<details><summary>Getting started</summary><ol>
+<li>Add a US retailer or supplier from its official website, or import a contact CSV.</li>
+<li>Save and review a draft using the contact's published email address.</li>
+<li>Add a product with original copy, price and a descriptive photo.</li>
+<li>Review the listing before approving it for the catalog.</li>
+</ol></details></section>
+<section id="contacts"><h2>Business contacts</h2>
+<details><summary>Add a contact</summary><form id="contact-form"><div class="fields" id="contact-fields"></div><button>Save contact</button></form></details>
+<form id="import-form"><label>CSV file <input name="file" type="file" accept=".csv,text/csv" required></label>
+<p>Include company, website and source columns. Up to 500 records per import.</p>
+<button>Import contacts</button> <button id="export" type="button">Export contacts</button></form>
+<label>Search contacts <input id="search" type="search" placeholder="Company, category or location"></label>
+<ul id="contact-list"></ul>
+</section>
+<section id="drafts"><h2>Email drafts</h2><p>Approval records your review of the saved message.</p>
+<form id="draft-form">
+<label>Contact <select name="contactId" required></select></label>
+<label>Subject <input name="subject" maxlength="200" required></label>
+<label>Message <textarea name="body" maxlength="10000" rows="6" required></textarea></label>
+<button>Save draft</button> <button type="reset">New draft</button>
+</form><div id="draft-list"></div></section>
+<section id="products"><h2>Product listings</h2><form id="product-form"><div class="fields" id="product-fields"></div>
+<button>Save listing draft</button> <button type="reset">New listing</button></form>
+<label>Schedule approvals (optional, local time) <input id="publish-at" type="datetime-local"></label>
+<div id="product-list"></div>
+<details><summary>Adjust variant stock</summary><form id="stock-form">
+<label>Variant <select name="sku" required></select></label>
+<label>Quantity change <input name="delta" type="number" step="1" min="-10000" max="10000" required></label>
+<label>Reason <input name="reason" minlength="3" maxlength="200" required></label>
+<button>Save adjustment</button></form></details></section>
+<section id="suppliers"><h2>Suppliers</h2><form id="supplier-form">
+<label>Business <select name="contactId" required></select></label>
+<div id="supplier-fields" class="fields"></div><button>Save supplier for review</button>
+</form><div id="supplier-list"></div></section>
+<section id="correspondence"><h2>Partnership correspondence</h2><form id="conversation-form">
+<label>Business <select name="contactId" required></select></label>
+<label>Zoho thread or message reference <input name="externalRef" required maxlength="200"></label>
+<label>Response category <select name="state"><option value="new">New</option><option value="waiting">Waiting</option><option value="interested">Interested</option><option value="declined">Declined</option><option value="closed">Closed</option><option value="opt-out">Opt-out</option><option value="bounce">Bounced</option></select></label>
+<label>Conversation notes <textarea name="summary" rows="4" maxlength="3000" required></textarea></label>
+<button>Save correspondence</button>
+</form><div id="conversation-list"></div></section>
+<section id="settings"><h2>Integration settings</h2>
+<p id="apollo-state"></p><p>To configure Apollo, set <code>APOLLO_API_KEY</code> in Netlify’s Functions environment. Contact CSV imports are available now.</p>
+<form id="apollo-form" hidden><label>Business to research <select name="contactId" required></select></label>
+<button>Search for relevant job titles</button><ul id="apollo-results" aria-live="polite"></ul></form>
+<p id="commerce-state"></p><p>Zoho correspondence can be linked by thread or message reference. Use the private Zoho connector for mailbox search and unsent drafts.</p>
+</section>
+</div></main></body></html>
