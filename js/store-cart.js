@@ -18,10 +18,12 @@
   function render() {
     lines.replaceChildren(); let subtotal = 0;
     cart.forEach(item => {
-      const product = products.find(p => p.sku === item.sku); if (!product) return;
+      const product = products.find(p => p.sku === item.sku) || { name: item.sku + ' (unavailable)', unitPriceCents: 0 };
       subtotal += product.unitPriceCents * item.quantity;
       const row = document.createElement('div'); row.className = 'np-pack-line';
-      const image = document.createElement('img'); image.src=product.image; image.alt=''; image.width=64; image.height=72;
+      const image = document.createElement('img');
+      const source = product.components ? products.find(p => p.sku in product.components)?.image : product.image;
+      if (source) image.src=source; image.alt=''; image.width=64; image.height=72;
       const label = document.createElement('span'); label.className='np-pack-product-name'; const name=document.createElement('strong'); name.textContent=product.name; const price=document.createElement('small'); price.textContent=money(product.unitPriceCents); label.append(name,price);
       const input = document.createElement('input'); input.type = 'number'; input.min = '0'; input.max = '99'; input.value = String(item.quantity); input.setAttribute('aria-label', `Quantity of ${product.name}`);
       input.disabled = Boolean(pending);
@@ -59,13 +61,13 @@
     if (data.mode === "test") { const banner = document.createElement("p"); banner.textContent = "SANDBOX PREVIEW — Test orders only. No real payment will be taken."; banner.setAttribute("role","status"); banner.style.cssText="position:sticky;top:0;z-index:10000;padding:12px;text-align:center;background:#fff1b8;color:#3f352a;font-weight:700"; document.body.prepend(banner); dialog.querySelector(".np-pack-trust").textContent="Stripe sandbox · Test orders only"; }
     document.querySelectorAll('[data-item-id]').forEach(button => {
       const product = products.find(p => p.id === button.dataset.itemId); if (!product) return;
-      const container = button.closest('.np-treat-card, .np-bundle-hero'); const message = container?.querySelector('[data-inventory-message]');
+        const container = button.closest('.np-treat-card, .np-bundle-hero'); const message = container?.querySelector('[data-inventory-message]');
       if (product.stock > 0 && product.active) { button.disabled = false; button.textContent = "Add to pack"; button.removeAttribute('aria-disabled'); button.classList.add('np-add-item'); if(message) message.textContent = `${product.stock} left`; }
       else if (product.affiliateUrl) {
         const link = document.createElement('a'); link.className = button.className.replace('np-add-item',''); link.href = product.affiliateUrl; link.target='_blank'; link.rel='noopener sponsored'; link.textContent = product.active ? 'Shop through Pezzy' : 'Check at Pezzy ↗'; button.replaceWith(link);
         if(message) message.textContent = 'Affiliate link · Availability may vary';
-      } else { button.disabled=true; button.classList.remove('np-add-item'); if(message) message.textContent = 'Currently unavailable'; }
-    }); save();
+      } else { button.disabled=true; button.classList.remove('np-add-item'); if(message) message.textContent = 'Currently unavailable'; if(!container) button.textContent = 'Out of stock'; }
+    }); save(); render();
   }).catch(() => { document.querySelectorAll('.np-add-item').forEach(b => { b.disabled=true; }); status.textContent = 'Availability could not be confirmed. Please try again soon.'; });
   save();
 })();

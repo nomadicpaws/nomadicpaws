@@ -1,0 +1,23 @@
+@font-face{font-family:DM Sans;src:url('/fonts/dm-sans-latin.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Fraunces;src:url('/fonts/fraunces-latin.woff2') format('woff2');font-display:swap}
+:root{color-scheme:light;background:#faf6ed;color:#30271f;font:1.0625rem/1.55 'DM Sans',system-ui,sans-serif}
+body{margin:0}
+header{background:#e9ebdf;padding:1rem max(1rem,calc((100% - 68rem)/2))}
+header nav,.jump{display:flex;flex-wrap:wrap;gap:.65rem 1.25rem}
+main{max-width:68rem;margin:auto;padding:1.2rem 1rem 4rem}
+h1,h2{font-family:Fraunces,Georgia,serif;line-height:1.15}
+a{color:#46563b;text-underline-offset:.18em}
+:focus-visible{outline:3px solid #9b471e;outline-offset:3px}
+button,input,select,textarea{font:inherit;box-sizing:border-box}
+button{background:#46563b;color:#fff;border:0;border-radius:.45rem;padding:.65rem 1rem;cursor:pointer;margin:.15rem .3rem .15rem 0}
+button:disabled{opacity:.6;cursor:wait}
+input,select,textarea{width:100%;padding:.55rem;border:1px solid #817664;border-radius:.35rem;background:#fff;color:#30271f}
+label{display:block;margin:.45rem 0;min-width:0}
+section{background:#fffdf8;border:1px solid #ded6c7;border-radius:.75rem;margin:1.25rem 0;padding:clamp(1rem,3vw,1.7rem)}
+.fields,.product{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.4rem 1rem}
+article{border-top:1px solid #ded6c7;margin-top:1rem;padding-top:.5rem}
+details,form{margin:.85rem 0}
+summary{cursor:pointer;font-weight:700}
+img{max-width:100%;height:auto;border-radius:.5rem}
+.copy{white-space:pre-wrap;overflow-wrap:anywhere}
+li{overflow-wrap:anywhere}

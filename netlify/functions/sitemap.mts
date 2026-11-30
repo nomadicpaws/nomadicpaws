@@ -1,5 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { publicProducts, productPath } from './lib/business-catalog.mjs'
+import { withStorefrontListings } from './lib/storefront-listings.mjs'
 
 const SITE_URL = 'https://nomadicpaws.co'
 const POSTS_DIR = join(process.cwd(), '_posts')
@@ -49,7 +51,7 @@ function urlEntry(
   </url>`
 }
 
-export default async () => {
+export async function sitemapResponse(readProducts = publicProducts) {
   const entries = [
     urlEntry('/', 'weekly', '1.0'),
     urlEntry('/cheeto/', 'monthly', '0.9'),
@@ -84,6 +86,15 @@ export default async () => {
     )
   }
 
+  let dynamicProducts = []
+  try {
+    dynamicProducts = await readProducts()
+  } catch {
+    // Keep the established sitemap available while the catalog database is unavailable.
+  }
+  entries.push(urlEntry('/products/', 'weekly', '0.7'))
+  for (const product of withStorefrontListings(dynamicProducts)) entries.push(urlEntry(productPath(product.slug), 'weekly', '0.7'))
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries.join('\n')}
@@ -97,3 +108,5 @@ ${entries.join('\n')}
     },
   })
 }
+
+export default () => sitemapResponse()

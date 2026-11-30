@@ -8,24 +8,24 @@ export const CATALOG = Object.freeze([
 ]);
 
 export function commerceError(message, status = 400) { return Object.assign(new Error(message), { status }); }
-export function normalizeItems(items) {
+export function normalizeItems(items, catalog = CATALOG) {
   if (!Array.isArray(items) || !items.length || items.length > 20) throw commerceError('Choose between 1 and 20 product lines.');
   const quantities = new Map();
   for (const item of items) {
-    const product = CATALOG.find(p => p.sku === item?.sku || p.id === item?.sku);
+    const product = catalog.find(p => p.sku === item?.sku || p.id === item?.sku);
     if (!product?.active) throw commerceError('This product is not available.');
     if (!Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) throw commerceError('Choose a whole quantity from 1 to 99.');
     const quantity = (quantities.get(product.sku) || 0) + item.quantity;
     if (quantity > 99) throw commerceError('The maximum quantity per product is 99.');
     quantities.set(product.sku, quantity);
   }
-  return [...quantities].sort(([a], [b]) => a.localeCompare(b)).map(([sku, quantity]) => ({ ...CATALOG.find(p => p.sku === sku), quantity }));
+  return [...quantities].sort(([a], [b]) => a.localeCompare(b)).map(([sku, quantity]) => ({ ...catalog.find(p => p.sku === sku), quantity }));
 }
 
 // Bundles are assembled from the three physical component SKUs. No second stock pool.
-export function stockEffects(items) {
+export function stockEffects(items, catalog = CATALOG) {
   const effects = new Map();
-  for (const item of normalizeItems(items)) {
+  for (const item of normalizeItems(items, catalog)) {
     for (const [sku, count] of Object.entries(item.components || { [item.sku]: 1 })) effects.set(sku, (effects.get(sku) || 0) + count * item.quantity);
   }
   return [...effects].sort(([a], [b]) => a.localeCompare(b)).map(([sku, quantity]) => ({ sku, quantity }));
@@ -47,8 +47,8 @@ export function memberShipping(code, env = process.env, now = Date.now()) {
   return true;
 }
 
-export function quote(items, channel, env = process.env, perkCode = '') {
-  const normalized = normalizeItems(items);
+export function quote(items, channel, env = process.env, perkCode = '', catalog = CATALOG) {
+  const normalized = normalizeItems(items, catalog);
   const subtotalCents = normalized.reduce((sum, p) => sum + p.quantity * p.unitPriceCents, 0);
   if (!['web', 'pos'].includes(channel)) throw commerceError('Invalid sales channel.');
   const taxMode = channel === 'pos' ? 'manual' : env.COMMERCE_WEB_TAX_MODE;
@@ -60,5 +60,6 @@ export function quote(items, channel, env = process.env, perkCode = '') {
   if (!/^\d+$/.test(shippingText || '') || Number(shippingText) > 100000) throw commerceError('Shipping has not been configured.', 503);
   const shippingCents = channel === 'web' && memberShipping(perkCode, env) ? 0 : Number(shippingText);
   const taxCents = taxMode === 'manual' ? Math.round(subtotalCents * rate / 10000) : 0;
-  return { items: normalized, channel, subtotalCents, shippingCents, taxCents, taxMode, totalCents: subtotalCents + shippingCents + taxCents, effects: stockEffects(items) };
+  if (subtotalCents + shippingCents + taxCents > 99999999) throw commerceError('This order exceeds the checkout limit.');
+  return { items: normalized, channel, subtotalCents, shippingCents, taxCents, taxMode, totalCents: subtotalCents + shippingCents + taxCents, effects: stockEffects(items, catalog) };
 }

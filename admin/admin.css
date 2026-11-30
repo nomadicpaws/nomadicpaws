@@ -602,3 +602,8 @@ label,
   [role="dialog"] input[type="file"] { max-width: 100%; }
   [class*="MediaLibrary"] { max-width: 100vw !important; overflow-x: hidden !important; }
 }
+.business-center-link {
+  display: inline-block;
+  margin: .5rem 1rem;
+  color: #46563b;
+}

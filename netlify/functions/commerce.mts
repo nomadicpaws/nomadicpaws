@@ -1,5 +1,6 @@
 import type { Config } from '@netlify/functions';
-import { quote, commerceError } from './lib/commerce-catalog.mjs';
+import { CATALOG, quote, commerceError } from './lib/commerce-catalog.mjs';
+import { sellableVariants } from './lib/business-variants.mjs';
 import { commerceConfig, commerceStripe, checkoutParameters } from './lib/commerce-stripe.mjs';
 import { products, getOrder, requestHash, reserveOrder, attachSession, applySessionEvent, recordRefund, statusToken, validStatusToken, recentOrders, adjustInventory, pendingStripeOrders, limitCheckout, refundCash } from './lib/commerce-db.mjs';
 import { requireEventOperator } from './lib/event-http.mjs';
@@ -83,7 +84,13 @@ export default async (request: Request) => {
       const origin = request.headers.get('origin');
       if (!origin || origin !== commerceConfig().origin) throw commerceError('Invalid checkout origin.', 403);
     }
-    const priced = quote(body.items, channel, process.env, body.perkCode || '');
+    const usesBusinessSku = Array.isArray(body.items) && body.items.some(item => typeof item?.sku === 'string' && item.sku.startsWith('NP-BC-'));
+    const useDynamic = channel === 'web' && usesBusinessSku && process.env.BUSINESS_COMMERCE_ENABLED === 'true';
+    const retry = useDynamic && path === '/api/commerce/checkout' ? await getOrder(uuid(body.requestId)) : null;
+    const catalog = retry
+      ? retry.items.map(({ quantity, ...item }) => item)
+      : useDynamic ? [...CATALOG, ...(await sellableVariants()).map(({ stock, ...variant }) => variant)] : CATALOG;
+    const priced = quote(body.items, channel, process.env, body.perkCode || '', catalog);
     if (path === '/api/commerce/quote') return json({ subtotalCents: priced.subtotalCents, shippingCents: priced.shippingCents, taxCents: priced.taxCents, totalCents: priced.totalCents, automaticTax: priced.taxMode === 'stripe' });
     const id = uuid(body.requestId); const method = path.endsWith('/cash') ? 'cash' : 'stripe';
     if (channel === 'web' && !(await getOrder(id))) await limitCheckout(requestHash([request.headers.get('x-nf-client-connection-ip') || 'unknown',process.env.COMMERCE_STATUS_SECRET]));
