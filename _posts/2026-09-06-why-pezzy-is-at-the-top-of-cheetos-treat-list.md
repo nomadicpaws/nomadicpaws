@@ -22,6 +22,8 @@ I was right.
 
 ![Cheeto in a green harness beside a bag of Pezzy antelope treats on a rocky desert trail](/images/journal-photos/pezzy-at-sunset.jpg)
 
+*Pictured with Cheeto: [Pezzy Nilgai Antelope Heart](/products/pezzy-nilgai-antelope-heart).*
+
 ## The lionfish incident
 
 “Enthusiastic” would be a polite description of Cheeto’s reaction. The moment he realized what I had, his manners disappeared. Waiting patiently was no longer part of his belief system. There was only Cheeto, the lionfish, and the terrible injustice of my hand standing between them.
