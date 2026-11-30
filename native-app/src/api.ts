@@ -14,10 +14,34 @@ export type PinterestCampaign = { post_slug: string; campaign_title: string; boa
 export type EventProduct = { sku: string; snipcartId: string; name: string; image: string; unitPriceCents: number; stock: number; active: boolean }
 export type EventSale = { saleId: string; paymentIntentId: string; clientSecret: string; subtotalCents: number; taxCents: number; totalCents: number; currency: 'usd'; mode: 'test' }
 export type EventSaleStatus = { id: string; status: string; mode: 'test'; currency: 'usd'; subtotal_cents: number; tax_cents: number; total_cents: number; stripe_payment_intent_id: string; created_at: string; updated_at: string }
-export type VideoOverlayDraft = { id: string; presetId: string; name: string; fontId: string; fontName: string; fontFamily: string; text: string; textColor: string; accentColor: string; startAt: number; endAt: number; animation: string; boxed: boolean; uppercase: boolean }
+export type VideoOverlayDraft = {
+  id: string
+  type?: 'text' | 'sticker' | 'caption'
+  presetId: string
+  name: string
+  fontId: string
+  fontName: string
+  fontFamily: string
+  text: string
+  textColor: string
+  accentColor: string
+  startAt: number
+  endAt: number
+  animation: string
+  boxed: boolean
+  uppercase: boolean
+  /** Normalized canvas center, shared by preview and the native renderer. */
+  x?: number
+  y?: number
+  scale?: number
+  rotation?: number
+  zIndex?: number
+  fontSize?: number
+  alignment?: 'left' | 'center' | 'right'
+}
 export type VideoProject = {
   id: string; title: string; mediaId: string | null; sourceStorySlug: string; platforms: Array<'Instagram Reels' | 'TikTok' | 'YouTube Shorts'>;
-  overlays: VideoOverlayDraft[]; currentOverlay: { presetId: string; fontId: string; text: string; textColor: string; accentColor: string; startAt: string; endAt: string; animation: string };
+  overlays: VideoOverlayDraft[]; currentOverlay: { presetId: string; fontId: string; text: string; textColor: string; accentColor: string; startAt: string; endAt: string; animation: string; trimStart?: string; trimEnd?: string; cropX?: number; cropY?: number; cropScale?: number };
   status: 'Draft' | 'Ready' | 'Handed Off' | 'Posted'; assignedTo: 'Katie' | 'Trinitie'; lastEditedBy: 'Katie' | 'Trinitie'; createdAt: string; updatedAt: string
 }
 
@@ -504,9 +528,20 @@ export async function askCheetoAssistant(token: string, input: { title: string; 
 }
 
 function normalizeVideoProject(item: any): VideoProject {
+  const overlays = Array.isArray(item.overlays) ? item.overlays.map((overlay: any, index: number) => ({
+    ...overlay,
+    type: overlay.type || (String(overlay.presetId || '').startsWith('sticker-') ? 'sticker' : 'text'),
+    x: Number.isFinite(Number(overlay.x)) ? Math.min(1, Math.max(0, Number(overlay.x))) : (String(overlay.presetId || '').startsWith('sticker-') ? 0.72 : 0.5),
+    y: Number.isFinite(Number(overlay.y)) ? Math.min(1, Math.max(0, Number(overlay.y))) : (String(overlay.presetId || '').startsWith('sticker-') ? 0.62 : 0.72),
+    scale: Number.isFinite(Number(overlay.scale)) ? Math.min(3, Math.max(0.25, Number(overlay.scale))) : 1,
+    rotation: Number.isFinite(Number(overlay.rotation)) ? Number(overlay.rotation) : 0,
+    zIndex: Number.isFinite(Number(overlay.zIndex)) ? Number(overlay.zIndex) : index + 1,
+    fontSize: Number.isFinite(Number(overlay.fontSize)) ? Math.min(96, Math.max(18, Number(overlay.fontSize))) : 42,
+    alignment: ['left', 'right'].includes(overlay.alignment) ? overlay.alignment : 'center',
+  })) : []
   return {
     id: item.id, title: item.title, mediaId: item.media_id || null, sourceStorySlug: item.source_story_slug || '',
-    platforms: item.platforms || [], overlays: item.overlays || [], currentOverlay: item.current_overlay || {},
+    platforms: item.platforms || [], overlays, currentOverlay: item.current_overlay || {},
     status: item.status, assignedTo: item.assigned_to, lastEditedBy: item.last_edited_by,
     createdAt: item.created_at, updatedAt: item.updated_at,
   }

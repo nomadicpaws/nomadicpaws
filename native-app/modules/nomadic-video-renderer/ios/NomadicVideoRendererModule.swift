@@ -13,6 +13,14 @@ struct NomadicVideoOverlay: Record {
   @Field var animation: String = "Fade"
   @Field var boxed: Bool = false
   @Field var uppercase: Bool = false
+  @Field var layout: String = "overlay"
+  @Field var x: Double = 0.5
+  @Field var y: Double = 0.72
+  @Field var scale: Double = 1
+  @Field var rotation: Double = 0
+  @Field var zIndex: Int = 1
+  @Field var fontSize: Double = 42
+  @Field var alignment: String = "center"
 }
 
 public final class NomadicVideoRendererModule: Module {
@@ -20,12 +28,12 @@ public final class NomadicVideoRendererModule: Module {
     Name("NomadicVideoRenderer")
     Events("onRenderProgress")
 
-    AsyncFunction("render") { (source: String, destination: String, overlays: [NomadicVideoOverlay], promise: Promise) in
-      self.render(source: source, destination: destination, overlays: overlays, promise: promise)
+    AsyncFunction("render") { (source: String, destination: String, overlays: [NomadicVideoOverlay], trimStart: Double, trimEnd: Double, muted: Bool, cropX: Double, cropY: Double, cropScale: Double, promise: Promise) in
+      self.render(source: source, destination: destination, overlays: overlays, trimStart: trimStart, trimEnd: trimEnd, muted: muted, cropX: cropX, cropY: cropY, cropScale: cropScale, promise: promise)
     }
   }
 
-  private func render(source: String, destination: String, overlays: [NomadicVideoOverlay], promise: Promise) {
+  private func render(source: String, destination: String, overlays: [NomadicVideoOverlay], trimStart: Double, trimEnd: Double, muted: Bool, cropX: Double, cropY: Double, cropScale: Double, promise: Promise) {
     let sourceURL = localURL(source)
     let destinationURL = localURL(destination)
     let asset = AVURLAsset(url: sourceURL)
@@ -34,16 +42,24 @@ public final class NomadicVideoRendererModule: Module {
       return
     }
 
+    let sourceDuration = asset.duration.seconds
+    let safeStart = min(max(0, trimStart), max(0, sourceDuration - 0.1))
+    let requestedEnd = trimEnd > safeStart ? trimEnd : sourceDuration
+    let safeEnd = min(max(safeStart + 0.1, requestedEnd), sourceDuration)
+    let sourceRange = CMTimeRange(
+      start: CMTime(seconds: safeStart, preferredTimescale: 600),
+      duration: CMTime(seconds: safeEnd - safeStart, preferredTimescale: 600)
+    )
     let composition = AVMutableComposition()
     guard let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
       promise.reject("VIDEO_COMPOSITION_FAILED", "The iPhone could not prepare this video.")
       return
     }
     do {
-      try videoTrack.insertTimeRange(CMTimeRange(start: .zero, duration: asset.duration), of: sourceVideo, at: .zero)
-      if let sourceAudio = asset.tracks(withMediaType: .audio).first,
+      try videoTrack.insertTimeRange(sourceRange, of: sourceVideo, at: .zero)
+      if !muted, let sourceAudio = asset.tracks(withMediaType: .audio).first,
          let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
-        try audioTrack.insertTimeRange(CMTimeRange(start: .zero, duration: asset.duration), of: sourceAudio, at: .zero)
+        try audioTrack.insertTimeRange(sourceRange, of: sourceAudio, at: .zero)
       }
     } catch {
       promise.reject("VIDEO_READ_FAILED", "The selected video could not be prepared: \(error.localizedDescription)")
@@ -57,7 +73,7 @@ public final class NomadicVideoRendererModule: Module {
     let instruction = AVMutableVideoCompositionInstruction()
     instruction.timeRange = CMTimeRange(start: .zero, duration: composition.duration)
     let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
-    layerInstruction.setTransform(aspectFillTransform(track: sourceVideo, outputSize: outputSize), at: .zero)
+    layerInstruction.setTransform(aspectFillTransform(track: sourceVideo, outputSize: outputSize, cropX: cropX, cropY: cropY, cropScale: cropScale), at: .zero)
     instruction.layerInstructions = [layerInstruction]
     videoComposition.instructions = [instruction]
 
@@ -67,7 +83,7 @@ public final class NomadicVideoRendererModule: Module {
     let videoLayer = CALayer()
     videoLayer.frame = parent.frame
     parent.addSublayer(videoLayer)
-    overlays.forEach { addOverlay($0, to: parent, duration: composition.duration.seconds, outputSize: outputSize) }
+    overlays.sorted { $0.zIndex < $1.zIndex }.forEach { addOverlay($0, to: parent, duration: composition.duration.seconds, outputSize: outputSize) }
     videoComposition.animationTool = AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: videoLayer, in: parent)
 
     try? FileManager.default.removeItem(at: destinationURL)
@@ -110,13 +126,16 @@ public final class NomadicVideoRendererModule: Module {
     return URL(fileURLWithPath: value)
   }
 
-  private func aspectFillTransform(track: AVAssetTrack, outputSize: CGSize) -> CGAffineTransform {
+  private func aspectFillTransform(track: AVAssetTrack, outputSize: CGSize, cropX: Double, cropY: Double, cropScale: Double) -> CGAffineTransform {
     let transformed = CGRect(origin: .zero, size: track.naturalSize).applying(track.preferredTransform)
     let orientedSize = CGSize(width: abs(transformed.width), height: abs(transformed.height))
-    let scale = max(outputSize.width / orientedSize.width, outputSize.height / orientedSize.height)
+    let safeCropScale = min(3.0, max(1.0, cropScale))
+    let scale = max(outputSize.width / orientedSize.width, outputSize.height / orientedSize.height) * safeCropScale
     let scaled = CGSize(width: orientedSize.width * scale, height: orientedSize.height * scale)
-    let offsetX = (outputSize.width - scaled.width) / 2
-    let offsetY = (outputSize.height - scaled.height) / 2
+    let overflowX = max(0, scaled.width - outputSize.width)
+    let overflowY = max(0, scaled.height - outputSize.height)
+    let offsetX = (outputSize.width - scaled.width) / 2 + min(1, max(-1, cropX)) * overflowX / 2
+    let offsetY = (outputSize.height - scaled.height) / 2 + min(1, max(-1, cropY)) * overflowY / 2
     return track.preferredTransform
       .concatenating(CGAffineTransform(translationX: -transformed.origin.x, y: -transformed.origin.y))
       .concatenating(CGAffineTransform(scaleX: scale, y: scale))
@@ -129,22 +148,37 @@ public final class NomadicVideoRendererModule: Module {
     let start = max(0, requestedStart)
     let end = min(max(start + 0.1, requestedEnd), max(duration, start + 0.1))
     let visibleDuration = end - start
-    let frame = CGRect(x: 76, y: outputSize.height * 0.62, width: outputSize.width - 152, height: 360)
+    let isEndCredit = overlay.layout == "end-credit"
+    let isSticker = overlay.layout == "sticker"
+    let safeScale = min(2.5, max(0.35, overlay.scale))
+    let baseSize = isSticker ? CGSize(width: 240, height: 240) : CGSize(width: 850, height: 300)
+    let layerSize = CGSize(width: baseSize.width * safeScale, height: baseSize.height * safeScale)
+    let centerX = min(0.96, max(0.04, overlay.x)) * outputSize.width
+    let centerY = min(0.96, max(0.04, overlay.y)) * outputSize.height
+    let frame = isEndCredit
+      ? CGRect(origin: .zero, size: outputSize)
+      : CGRect(x: centerX - layerSize.width / 2, y: centerY - layerSize.height / 2, width: layerSize.width, height: layerSize.height)
     let container = CALayer()
     container.frame = frame
     container.opacity = 0
-    container.cornerRadius = 28
-    if overlay.boxed { container.backgroundColor = color(overlay.accentColor).withAlphaComponent(0.9).cgColor }
+    container.cornerRadius = isEndCredit ? 0 : 28
+    if !isEndCredit { container.setAffineTransform(CGAffineTransform(rotationAngle: CGFloat(overlay.rotation * .pi / 180))) }
+    if overlay.boxed { container.backgroundColor = color(overlay.accentColor).withAlphaComponent(isEndCredit ? 0.96 : 1.0).cgColor }
+    if isEndCredit {
+      container.borderWidth = 0
+    }
     parent.addSublayer(container)
 
     let fullText = overlay.uppercase ? overlay.text.uppercased() : overlay.text
     let textLayer = CATextLayer()
     textLayer.frame = CGRect(x: 24, y: 22, width: frame.width - 48, height: frame.height - 44)
-    textLayer.alignmentMode = .center
+    textLayer.alignmentMode = overlay.alignment == "left" ? .left : overlay.alignment == "right" ? .right : .center
     textLayer.isWrapped = true
     textLayer.contentsScale = 3
-    let font = UIFont(name: overlay.fontName, size: 68) ?? UIFont.systemFont(ofSize: 68, weight: .heavy)
-    let strokeWidth = overlay.boxed ? 0 : -3.0
+    let font = isSticker
+      ? (UIFont(name: "AppleColorEmoji", size: CGFloat(max(44, overlay.fontSize * 4.5 * safeScale))) ?? UIFont.systemFont(ofSize: CGFloat(max(44, overlay.fontSize * 4.5 * safeScale))))
+      : (UIFont(name: overlay.fontName, size: CGFloat(max(28, overlay.fontSize * 4.5 * safeScale))) ?? UIFont.systemFont(ofSize: CGFloat(max(28, overlay.fontSize * 4.5 * safeScale)), weight: .heavy))
+    let strokeWidth = overlay.boxed || isSticker ? 0 : -3.0
     func attributed(_ value: String) -> NSAttributedString {
       NSAttributedString(string: value, attributes: [
         .font: font,
@@ -153,16 +187,44 @@ public final class NomadicVideoRendererModule: Module {
         .strokeWidth: strokeWidth,
       ])
     }
-    textLayer.string = overlay.imageUri.isEmpty ? attributed(fullText) : attributed("")
-    container.addSublayer(textLayer)
-    if !overlay.imageUri.isEmpty,
-       let image = UIImage(contentsOfFile: localURL(overlay.imageUri).path)?.cgImage {
-      let imageLayer = CALayer()
-      imageLayer.frame = CGRect(x: 24, y: 8, width: frame.width - 48, height: frame.height - 16)
-      imageLayer.contents = image
-      imageLayer.contentsGravity = .resizeAspect
-      imageLayer.contentsScale = 3
-      container.addSublayer(imageLayer)
+    if isEndCredit {
+      if !overlay.imageUri.isEmpty,
+         let image = UIImage(contentsOfFile: localURL(overlay.imageUri).path)?.cgImage {
+        let imageLayer = CALayer()
+        imageLayer.frame = CGRect(x: (frame.width - 170) / 2, y: frame.height * 0.25, width: 170, height: 170)
+        imageLayer.cornerRadius = 36
+        imageLayer.masksToBounds = true
+        imageLayer.contents = image
+        imageLayer.contentsGravity = .resizeAspectFill
+        imageLayer.contentsScale = 3
+        container.addSublayer(imageLayer)
+      }
+      addCreditText("NOMADIC PAWS", to: container, frame: CGRect(x: 40, y: frame.height * 0.36, width: frame.width - 80, height: 76), font: UIFont(name: "AvenirNext-Heavy", size: 48) ?? UIFont.systemFont(ofSize: 48, weight: .heavy), color: color(overlay.textColor), spacing: 3)
+      addCreditText("Adventure Together", to: container, frame: CGRect(x: 40, y: frame.height * 0.41, width: frame.width - 80, height: 64), font: UIFont(name: "Georgia-Italic", size: 38) ?? UIFont.italicSystemFont(ofSize: 38), color: color("#f3c7a8"), spacing: 0)
+      let rule = CALayer()
+      rule.frame = CGRect(x: frame.width * 0.38, y: frame.height * 0.47, width: frame.width * 0.24, height: 3)
+      rule.backgroundColor = color("#c1734b").cgColor
+      rule.cornerRadius = 2
+      container.addSublayer(rule)
+      addCreditText("🐾  @nomadicpawstv", to: container, frame: CGRect(x: 40, y: frame.height * 0.49, width: frame.width - 80, height: 58), font: UIFont(name: "AvenirNext-DemiBold", size: 31) ?? UIFont.systemFont(ofSize: 31, weight: .semibold), color: color(overlay.textColor), spacing: 1)
+      let approval = CALayer()
+      approval.frame = CGRect(x: (frame.width - 270) / 2, y: frame.height * 0.55, width: 270, height: 54)
+      approval.cornerRadius = 27
+      approval.backgroundColor = color("#c1734b").cgColor
+      container.addSublayer(approval)
+      addCreditText("CHEETO APPROVED", to: approval, frame: approval.bounds, font: UIFont(name: "AvenirNext-Heavy", size: 20) ?? UIFont.systemFont(ofSize: 20, weight: .heavy), color: color("#fff4df"), spacing: 2)
+    } else {
+      textLayer.string = overlay.imageUri.isEmpty ? attributed(fullText) : attributed("")
+      container.addSublayer(textLayer)
+      if !overlay.imageUri.isEmpty,
+         let image = UIImage(contentsOfFile: localURL(overlay.imageUri).path)?.cgImage {
+        let imageLayer = CALayer()
+        imageLayer.frame = CGRect(x: 24, y: 8, width: frame.width - 48, height: frame.height - 16)
+        imageLayer.contents = image
+        imageLayer.contentsGravity = .resizeAspect
+        imageLayer.contentsScale = 3
+        container.addSublayer(imageLayer)
+      }
     }
 
     let visibility = CAKeyframeAnimation(keyPath: "opacity")
@@ -251,6 +313,19 @@ public final class NomadicVideoRendererModule: Module {
       reveal.isRemovedOnCompletion = false
       textLayer.add(reveal, forKey: "reveal")
     }
+  }
+
+  private func addCreditText(_ value: String, to parent: CALayer, frame: CGRect, font: UIFont, color: UIColor, spacing: CGFloat) {
+    let layer = CATextLayer()
+    layer.frame = frame
+    layer.alignmentMode = .center
+    layer.contentsScale = 3
+    layer.string = NSAttributedString(string: value, attributes: [
+      .font: font,
+      .foregroundColor: color,
+      .kern: spacing,
+    ])
+    parent.addSublayer(layer)
   }
 
   private func color(_ hex: String) -> UIColor {

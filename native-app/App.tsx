@@ -4,6 +4,7 @@ import {
   Alert,
   Animated,
   Easing,
+  FlatList,
   Image,
   InputAccessoryView,
   Keyboard,
@@ -113,6 +114,7 @@ import {
   listenForRenderProgress,
   renderNomadicVideo,
 } from "./modules/nomadic-video-renderer";
+import MobileVideoEditor from "./src/MobileVideoEditor";
 
 type Tab =
   | "Today"
@@ -185,17 +187,34 @@ const logoChoices: Array<{
   { label: "Terracotta", value: "terracotta" },
 ];
 
-const videoFonts = [
-  { id: "clean", name: "Clean", family: "System", preview: "Easy to read" },
+const videoFonts: Array<{
+  id: string;
+  name: string;
+  family: string;
+  nativeName?: string;
+  preview: string;
+  weight?: "400" | "600" | "700" | "900";
+  letterSpacing?: number;
+}> = [
+  { id: "clean", name: "Clean", family: "System", nativeName: "AvenirNext-DemiBold", preview: "Easy to read", weight: "900" },
+  { id: "rounded", name: "Friendly Rounded", family: Platform.OS === "ios" ? "Avenir Next" : "sans-serif", nativeName: "AvenirNext-DemiBold", preview: "Come adventure", weight: "700" },
+  { id: "serif", name: "Trail Serif", family: Platform.OS === "ios" ? "Georgia" : "serif", nativeName: "Georgia-Bold", preview: "Desert stories", weight: "700" },
+  { id: "typewriter", name: "Field Notes", family: Platform.OS === "ios" ? "American Typewriter" : "monospace", nativeName: "AmericanTypewriter-Semibold", preview: "Trail notes", weight: "600" },
+  { id: "storybook", name: "Storybook", family: Platform.OS === "ios" ? "Chalkboard SE" : "sans-serif", nativeName: "ChalkboardSE-Bold", preview: "Cheeto says hi", weight: "700" },
+  { id: "classic", name: "Classic", family: Platform.OS === "ios" ? "Palatino" : "serif", nativeName: "Palatino-Bold", preview: "Adventure together", weight: "700" },
+  { id: "mono", name: "Camp Label", family: Platform.OS === "ios" ? "Courier New" : "monospace", nativeName: "CourierNewPS-BoldMT", preview: "TRAIL LOG 01", weight: "700", letterSpacing: 0.5 },
   {
     id: "cheeto-kitty",
     name: "Cheeto Kitty",
-    family: "CheetoKitty",
-    nativeName: "CheetoKitty-Regular",
+    family: "CheetoKittyClean",
+    nativeName: "Myfont-Regular",
     preview: "Adventure Together!",
+    weight: "400",
+    letterSpacing: 0.25,
   },
 ];
 const videoAnimations = [
+  "None",
   "Fade",
   "Pop",
   "Slide up",
@@ -3691,14 +3710,15 @@ function NewAdventure({
     [adventureId, setAdventureId] = useState(adventure?.id || ""),
     [uploadedUris, setUploadedUris] = useState<string[]>([]);
   async function choosePhotos() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images", "videos"],
-      allowsMultipleSelection: true,
-      selectionLimit: 0,
-      quality: 1,
-      orderedSelection: true,
-    });
-    if (!result.canceled) {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images", "videos"],
+        allowsMultipleSelection: true,
+        selectionLimit: 0,
+        quality: 1,
+        orderedSelection: true,
+      });
+      if (result.canceled) return;
       setUploadNames((current) => {
         const next = { ...current };
         result.assets.forEach((asset, index) => {
@@ -3712,6 +3732,8 @@ function NewAdventure({
             all.findIndex((candidate) => candidate.uri === item.uri) === index,
         ),
       );
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Photos could not open your library. Please try again.");
     }
   }
   async function save() {
@@ -5143,6 +5165,53 @@ function InstagramStudio({
   );
 }
 
+function SharedVideoPreviewCard({
+  asset,
+  token,
+  selected,
+  onPress,
+}: {
+  asset: SharedMediaAsset;
+  token: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const thumbnailPlayer = useVideoPlayer(
+    {
+      uri: privateMediaUrl(asset.id),
+      headers: { Authorization: `Bearer ${token}` },
+    },
+    (instance) => {
+      instance.muted = true;
+      instance.currentTime = 0.2;
+    },
+  );
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.sharedVideoCard, selected && styles.sharedVideoCardActive]}
+      accessibilityRole="button"
+      accessibilityLabel={`Open video ${asset.original_name}`}
+    >
+      <View style={styles.sharedVideoThumbnail}>
+        <VideoView
+          player={thumbnailPlayer}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          nativeControls={false}
+        />
+        <View style={styles.sharedVideoPlayBadge}>
+          <Text style={styles.sharedVideoPlayGlyph}>▶</Text>
+        </View>
+      </View>
+      <Text numberOfLines={2} style={styles.sharedVideoName}>
+        {asset.display_name || asset.original_name}
+      </Text>
+      <Text style={styles.sharedVideoMeta}>Tap to preview · Shared by Katie</Text>
+    </Pressable>
+  );
+}
+
 function VideoStudio({
   token,
   person,
@@ -5168,12 +5237,17 @@ function VideoStudio({
   const [presetId, setPresetId] = useState(firstPreset.id),
     [fontId, setFontId] = useState(videoFonts[0]!.id),
     [text, setText] = useState(firstPreset.defaultText);
-  const [animation, setAnimation] = useState(firstPreset.animation),
+  const [animation, setAnimation] = useState<string>(firstPreset.animation),
     [includeEndCredit, setIncludeEndCredit] = useState(true);
   const [textColor, setTextColor] = useState(firstPreset.defaultColor),
     [accentColor, setAccentColor] = useState(firstPreset.defaultAccent);
   const [startAt, setStartAt] = useState("1"),
     [endAt, setEndAt] = useState("6"),
+    [trimStart, setTrimStart] = useState("0"),
+    [trimEnd, setTrimEnd] = useState(""),
+    [cropX, setCropX] = useState(0),
+    [cropY, setCropY] = useState(0),
+    [cropScale, setCropScale] = useState(1),
     [message, setMessage] = useState("");
   const [projects, setProjects] = useState<VideoProject[]>([]),
     [activeProjectId, setActiveProjectId] = useState<string>(),
@@ -5190,6 +5264,10 @@ function VideoStudio({
     [savingProject, setSavingProject] = useState(false);
   const [previewText, setPreviewText] = useState(firstPreset.defaultText),
     [playing, setPlaying] = useState(false);
+  const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
+  const [activeVideoTool, setActiveVideoTool] = useState<
+    "Clips" | "Text" | "Stickers" | "Timeline" | "Export"
+  >("Clips");
   const [rendering, setRendering] = useState(false),
     [renderProgress, setRenderProgress] = useState(0),
     [renderStage, setRenderStage] = useState(""),
@@ -5244,19 +5322,23 @@ function VideoStudio({
     onInitialArticleOpened();
   }, [initialArticle, onInitialArticleOpened]);
   async function chooseClip() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["videos"],
-      allowsMultipleSelection: false,
-      quality: 1,
-    });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    if (!asset) return;
-    const name = asset.fileName || "Cheeto video";
-    setClip({ uri: asset.uri, name });
-    setSelectedMediaId(null);
-    setClipMessage(`${name} · selected from iPhone Photos`);
-    setMessage("");
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["videos"],
+        allowsMultipleSelection: false,
+        quality: 1,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset) return;
+      const name = asset.fileName || "Cheeto video";
+      setClip({ uri: asset.uri, name });
+      setSelectedMediaId(null);
+      setClipMessage(`${name} · selected from iPhone Photos`);
+      setMessage("");
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Photos could not open that video. Please try again.");
+    }
   }
   async function chooseSharedClip(asset: SharedMediaAsset) {
     setMessage("Opening the shared original…");
@@ -5305,8 +5387,22 @@ function VideoStudio({
     setSourceStorySlug("");
     setSelectedMediaId(null);
     setClip(undefined);
+    setTrimStart("0");
+    setTrimEnd("");
+    setCropX(0);
+    setCropY(0);
+    setCropScale(1);
     setClipMessage("From iPhone Photos · the original stays untouched");
     setTimeline([]);
+    setPresetId(firstPreset.id);
+    setFontId("clean");
+    setText(firstPreset.defaultText);
+    setPreviewText(firstPreset.defaultText);
+    setTextColor(firstPreset.defaultColor);
+    setAccentColor(firstPreset.defaultAccent);
+    setStartAt("0");
+    setEndAt("5");
+    setAnimation(firstPreset.animation);
     setFinishedVideo(undefined);
     setRenderProgress(0);
     setRenderStage("");
@@ -5334,6 +5430,11 @@ function VideoStudio({
     if (current?.accentColor) setAccentColor(current.accentColor);
     if (current?.startAt) setStartAt(current.startAt);
     if (current?.endAt) setEndAt(current.endAt);
+    setTrimStart(current?.trimStart || "0");
+    setTrimEnd(current?.trimEnd || "");
+    setCropX(Number(current?.cropX) || 0);
+    setCropY(Number(current?.cropY) || 0);
+    setCropScale(Math.max(1, Number(current?.cropScale) || 1));
     const shared = sharedVideos.find((item) => item.id === project.mediaId);
     if (shared) {
       const opened = await chooseSharedClip(shared);
@@ -5373,6 +5474,11 @@ function VideoStudio({
           startAt,
           endAt,
           animation,
+          trimStart,
+          trimEnd,
+          cropX,
+          cropY,
+          cropScale,
         },
         status: projectStatus,
         assignedTo,
@@ -5511,6 +5617,14 @@ function VideoStudio({
         animation,
         boxed: Boolean(preset.boxed),
         uppercase: Boolean(preset.uppercase),
+        type: "text",
+        x: 0.5,
+        y: 0.7,
+        scale: 1,
+        rotation: 0,
+        zIndex: current.length + 1,
+        fontSize: 42,
+        alignment: "center",
       },
     ]);
     setMessage(
@@ -5523,7 +5637,7 @@ function VideoStudio({
     setTimeline((current) => [
       ...current,
       {
-        id: `sticker-${Date.now()}`,
+        id: `sticker-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         presetId: `sticker-${id}`,
         name: `${label} sticker`,
         fontId: "clean",
@@ -5537,9 +5651,18 @@ function VideoStudio({
         animation,
         boxed: false,
         uppercase: false,
+        type: "sticker",
+        x: 0.62,
+        y: 0.56,
+        scale: 1,
+        rotation: 0,
+        zIndex: current.length + 1,
+        fontSize: 64,
+        alignment: "center",
       },
     ]);
-    setMessage(`${label} sticker added to the video.`);
+    setPlaying(false);
+    setMessage(`${label} sticker added. It is visible on the preview and timeline.`);
   }
   function removeTimelineLayer(id: string) {
     setTimeline((current) => current.filter((item) => item.id !== id));
@@ -5552,6 +5675,13 @@ function VideoStudio({
     }
     if (!FileSystem.cacheDirectory) {
       setMessage("This iPhone did not provide temporary space for the finished video.");
+      return;
+    }
+    const clipStart = Math.max(0, Number(trimStart) || 0);
+    const clipEnd = Number(trimEnd) || 0;
+    if (clipEnd > 0 && clipEnd <= clipStart + 0.1) {
+      setMessage("The clip end must be later than the clip start.");
+      setActiveVideoTool("Clips");
       return;
     }
     const layers = timeline.length
@@ -5580,11 +5710,11 @@ function VideoStudio({
             presetId: "end-credit",
             name: "Cheeto end credit",
             fontId: "clean",
-            fontName: "Cheeto credit",
-            fontFamily: "System",
-            text: "🐾 A Cheeto-approved Nomadic Paws adventure",
+            fontName: "AvenirNext-DemiBold",
+            fontFamily: "Avenir Next",
+            text: "NOMADIC PAWS\nAdventure Together\n@nomadicpawstv",
             textColor: "#fff4df",
-            accentColor: "#a85c39",
+            accentColor: "#3f352a",
             startAt: -3,
             endAt: -0.15,
             animation: "Fade",
@@ -5611,9 +5741,14 @@ function VideoStudio({
           const sticker = layer.presetId.startsWith("sticker-")
             ? videoStickers.find((item) => `sticker-${item.id}` === layer.presetId)
             : undefined;
+          const isEndCredit = layer.presetId === "end-credit";
           return {
           text: layer.text,
-          imageUri: sticker?.source ? Image.resolveAssetSource(sticker.source).uri : "",
+          imageUri: isEndCredit
+            ? Image.resolveAssetSource(require("./assets/cheeto-camera-photo.png")).uri
+            : sticker?.source
+              ? Image.resolveAssetSource(sticker.source).uri
+              : "",
           fontName: layer.fontName,
           textColor: layer.textColor,
           accentColor: layer.accentColor,
@@ -5622,8 +5757,18 @@ function VideoStudio({
           animation: layer.animation,
           boxed: layer.boxed,
           uppercase: layer.uppercase,
+          layout: isEndCredit ? "end-credit" : sticker ? "sticker" : "overlay",
+          x: layer.x ?? (sticker ? 0.72 : 0.5),
+          y: layer.y ?? (sticker ? 0.62 : 0.72),
+          scale: layer.scale ?? 1,
+          rotation: layer.rotation ?? 0,
+          zIndex: layer.zIndex ?? 1,
+          fontSize: layer.fontSize ?? (sticker ? 64 : 42),
+          alignment: layer.alignment ?? "center",
           };
         }),
+        { startAt: clipStart, endAt: clipEnd },
+        { muted: player.muted, cropX, cropY, cropScale },
       );
       setFinishedVideo(uri);
       setRenderProgress(1);
@@ -5639,23 +5784,99 @@ function VideoStudio({
   }
   async function saveFinishedVideoToPhotos() {
     if (!finishedVideo) return;
-    const permission = await ExpoMediaLibrary.requestPermissionsAsync(true);
-    if (!permission.granted) {
-      setMessage("Allow Photos access to save the finished video to your iPhone.");
-      return;
+    try {
+      const permission = await ExpoMediaLibrary.requestPermissionsAsync(true);
+      if (!permission.granted) {
+        setMessage("Allow Photos access to save the finished video to your iPhone.");
+        return;
+      }
+      await ExpoMediaLibrary.saveToLibraryAsync(finishedVideo);
+      setMessage("Finished video saved to Photos. ✨");
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "The finished video could not be saved to Photos.");
     }
-    await ExpoMediaLibrary.saveToLibraryAsync(finishedVideo);
-    setMessage("Finished video saved to Photos. ✨");
   }
   async function shareFinishedVideo() {
     if (!finishedVideo) return;
-    if (!(await Sharing.isAvailableAsync())) {
-      setMessage("The iPhone share sheet is not available right now.");
-      return;
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        setMessage("The iPhone share sheet is not available right now.");
+        return;
+      }
+      await Sharing.shareAsync(finishedVideo, { mimeType: "video/mp4", UTI: "public.mpeg-4", dialogTitle: "Share the finished Nomadic Paws video" });
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "The iPhone share sheet could not open this video.");
     }
-    await Sharing.shareAsync(finishedVideo, { mimeType: "video/mp4", UTI: "public.mpeg-4", dialogTitle: "Share the finished Nomadic Paws video" });
+  }
+  useEffect(() => {
+    if (!mobileEditorOpen || !activeProjectId || !projectTitle.trim() || !platforms.length || savingProject) return;
+    const timer = setTimeout(() => {
+      saveVideoProject(token, {
+        id: activeProjectId,
+        title: projectTitle,
+        mediaId: selectedMediaId,
+        sourceStorySlug,
+        platforms,
+        overlays: timeline,
+        currentOverlay: { presetId, fontId, text, textColor, accentColor, startAt, endAt, animation, trimStart, trimEnd, cropX, cropY, cropScale },
+        status: projectStatus,
+        assignedTo,
+      }).then((saved) => {
+        setProjects((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
+      }).catch(() => {
+        // The explicit Save action remains available if a background save loses connectivity.
+      });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [mobileEditorOpen, activeProjectId, projectTitle, selectedMediaId, sourceStorySlug, platforms, timeline, presetId, fontId, text, textColor, accentColor, startAt, endAt, animation, trimStart, trimEnd, cropX, cropY, cropScale, projectStatus, assignedTo, savingProject, token]);
+  async function closeMobileEditor() {
+    player.pause();
+    await saveSharedProject();
+    setMobileEditorOpen(false);
   }
   return (
+    <>
+    <Modal
+      visible={mobileEditorOpen}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      supportedOrientations={["portrait", "landscape"]}
+      onRequestClose={closeMobileEditor}
+    >
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#161412" }}>
+        <StatusBar barStyle="light-content" />
+        <MobileVideoEditor
+          player={player}
+          title={projectTitle || clip?.name || "Nomadic Paws video"}
+          timeline={timeline}
+          onTimelineChange={setTimeline}
+          onClose={closeMobileEditor}
+          onExport={createFinishedVideo}
+          onSave={saveSharedProject}
+          exporting={rendering}
+          saving={savingProject}
+          message={message}
+          stickers={videoStickers.map((item) => ({
+            id: item.id,
+            label: item.label,
+            glyph: item.glyph,
+            sourceUri: item.source ? Image.resolveAssetSource(item.source).uri : undefined,
+          }))}
+          trimStart={Math.max(0, Number(trimStart) || 0)}
+          trimEnd={Math.max(0, Number(trimEnd) || 0)}
+          onTrimChange={(nextStart, nextEnd) => {
+            setTrimStart(nextStart.toFixed(2));
+            setTrimEnd(nextEnd.toFixed(2));
+          }}
+          crop={{ x: cropX, y: cropY, scale: cropScale }}
+          onCropChange={(next) => {
+            setCropX(next.x);
+            setCropY(next.y);
+            setCropScale(next.scale);
+          }}
+        />
+      </SafeAreaView>
+    </Modal>
     <ScrollView
       contentContainerStyle={styles.page}
       keyboardShouldPersistTaps="handled"
@@ -5667,6 +5888,31 @@ function VideoStudio({
           ? "Choose a Cheeto moment, then shape the editable text without leaving your studio."
           : "Prepare reusable video treatments for Reels, TikTok, and YouTube Shorts."}
       </Text>
+      <View style={styles.videoToolBar} accessibilityRole="tablist">
+        {([
+          ["Clips", "▣"],
+          ["Text", "Aa"],
+          ["Stickers", "✦"],
+          ["Timeline", "≋"],
+          ["Export", "↑"],
+        ] as const).map(([tool, icon]) => (
+          <Pressable
+            key={tool}
+            onPress={() => setActiveVideoTool(tool)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeVideoTool === tool }}
+            style={[
+              styles.videoTool,
+              activeVideoTool === tool && styles.videoToolActive,
+            ]}
+          >
+            <Text style={[styles.videoToolIcon, activeVideoTool === tool && styles.videoToolTextActive]}>{icon}</Text>
+            <Text style={[styles.videoToolText, activeVideoTool === tool && styles.videoToolTextActive]}>{tool}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {activeVideoTool === "Clips" ? (
+        <>
       <View style={styles.videoProjectSection}>
         <View style={styles.listHeading}>
           <View style={{ flex: 1 }}>
@@ -5743,40 +5989,69 @@ function VideoStudio({
           </Text>
         </View>
       </Pressable>
+      {clip ? (
+        <View style={styles.clipTrimCard}>
+          <View style={styles.listHeading}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.listTitle}>Trim this clip</Text>
+              <Text style={styles.helper}>Keep only the part you want in the finished video. Leave End blank to keep the rest.</Text>
+            </View>
+            <Pressable
+              onPress={() => {
+                const start = Math.max(0, Number(trimStart) || 0);
+                player.currentTime = start;
+                player.play();
+              }}
+              style={styles.clipTrimPreview}
+            >
+              <Text style={styles.clipTrimPreviewText}>▶ Preview start</Text>
+            </Pressable>
+          </View>
+          <View style={styles.clipTrimInputs}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.overlayTimingLabel}>START · SECONDS</Text>
+              <TextInput value={trimStart} onChangeText={setTrimStart} keyboardType="decimal-pad" style={styles.clipTrimInput} />
+            </View>
+            <View style={styles.clipTrimLine} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.overlayTimingLabel}>END · SECONDS</Text>
+              <TextInput value={trimEnd} onChangeText={setTrimEnd} keyboardType="decimal-pad" placeholder="Full clip" placeholderTextColor="#8b8075" style={styles.clipTrimInput} />
+            </View>
+          </View>
+        </View>
+      ) : null}
       <View style={styles.sharedVideoSection}>
         <View style={styles.listHeading}>
           <Text style={styles.listTitle}>Shared Media Library</Text>
           <Text style={styles.listCount}>{sharedVideos.length} videos</Text>
         </View>
         {sharedVideos.length ? (
-          <ScrollView
+          <FlatList
             horizontal
+            data={sharedVideos}
+            keyExtractor={(asset) => asset.id}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.sharedVideoRow}
-          >
-            {sharedVideos.map((asset) => (
-              <Pressable
-                key={asset.id}
+            initialNumToRender={4}
+            maxToRenderPerBatch={4}
+            windowSize={3}
+            renderItem={({ item: asset }) => (
+              <SharedVideoPreviewCard
+                asset={asset}
+                token={token}
+                selected={clip?.name === asset.original_name}
                 onPress={() => chooseSharedClip(asset)}
-                style={[
-                  styles.sharedVideoCard,
-                  clip?.name === asset.original_name && styles.sharedVideoCardActive,
-                ]}
-              >
-                <Text style={styles.sharedVideoIcon}>▶</Text>
-                <Text numberOfLines={2} style={styles.sharedVideoName}>
-                  {asset.original_name}
-                </Text>
-                <Text style={styles.sharedVideoMeta}>Shared by Katie</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+              />
+            )}
+          />
         ) : (
           <Text style={styles.helperCopy}>
             Videos added to an Adventure will appear here for Katie and Trinitie.
           </Text>
         )}
       </View>
+        </>
+      ) : null}
       <View style={styles.videoPreview}>
         {clip ? (
           <VideoView
@@ -5796,7 +6071,7 @@ function VideoStudio({
         <Animated.View
           style={[
             styles.videoOverlay,
-            preset.boxed && { backgroundColor: `${accentColor}e8` },
+            preset.boxed && { backgroundColor: accentColor },
             {
               opacity: previewMotion,
               transform: [
@@ -5816,18 +6091,57 @@ function VideoStudio({
               {
                 color: textColor,
                 fontFamily: font.family,
+                fontWeight: font.weight || "400",
+                letterSpacing: font.letterSpacing || 0,
                 textTransform: preset.uppercase ? "uppercase" : "none",
                 textShadowColor: preset.boxed ? "transparent" : accentColor,
+                textShadowOffset: preset.boxed ? { width: 0, height: 0 } : { width: 0, height: 1 },
+                textShadowRadius: preset.boxed ? 0 : 1,
               },
             ]}
           >
             {playing ? previewText : text || "Your words appear here"}
           </Text>
         </Animated.View>
+        <View pointerEvents="none" style={styles.videoStickerPreviewStack}>
+          {timeline
+            .filter((layer) => layer.presetId.startsWith("sticker-"))
+            .slice(-3)
+            .map((layer, index) => {
+              const sticker = videoStickers.find((item) => `sticker-${item.id}` === layer.presetId);
+              return (
+                <View
+                  key={layer.id}
+                  style={[
+                    styles.videoStickerPreview,
+                    { right: index * 10, bottom: index * 8 },
+                  ]}
+                >
+                  {sticker?.source ? (
+                    <Image source={sticker.source} style={styles.videoStickerPreviewImage} resizeMode="contain" />
+                  ) : (
+                    <Text style={styles.videoStickerPreviewGlyph}>{layer.text}</Text>
+                  )}
+                </View>
+              );
+            })}
+        </View>
         <View style={styles.videoProgress}>
           <View style={styles.videoProgressFill} />
         </View>
       </View>
+      {clip ? (
+        <Pressable
+          onPress={() => {
+            if (!projectTitle.trim()) setProjectTitle(clip.name.replace(/\.[^.]+$/, ""));
+            setMobileEditorOpen(true);
+          }}
+          style={[styles.primary, { marginTop: 12, marginBottom: 8 }]}
+          accessibilityLabel={`Open ${clip.name} in the full screen editor`}
+        >
+          <Text style={styles.primaryText}>Open editor · {clip.name}</Text>
+        </Pressable>
+      ) : null}
       <Pressable
         onPress={playPreview}
         style={[
@@ -5846,6 +6160,8 @@ function VideoStudio({
           {animation} · editable text · 9:16 safe
         </Text>
       </View>
+      {activeVideoTool === "Text" ? (
+        <>
       <Text style={styles.controlLabel}>Overlay style</Text>
       <ScrollView
         horizontal
@@ -5941,7 +6257,14 @@ function VideoStudio({
           >
             <Text
               numberOfLines={1}
-              style={[styles.fontChoiceSample, { fontFamily: item.family }]}
+              style={[
+                styles.fontChoiceSample,
+                {
+                  fontFamily: item.family,
+                  fontWeight: item.weight || "400",
+                  letterSpacing: item.letterSpacing || 0,
+                },
+              ]}
             >
               {text || item.preview}
             </Text>
@@ -5970,7 +6293,7 @@ function VideoStudio({
         ))}
       </View>
       <Text style={styles.controlLabel}>
-        {preset.boxed ? "Label color" : "Outline or glow color"}
+        {preset.boxed ? "Label color" : "Text edge color"}
       </Text>
       <View style={styles.videoPalette}>
         {palette.map((item) => (
@@ -6012,11 +6335,37 @@ function VideoStudio({
       <Pressable onPress={addToTimeline} style={styles.primary}>
         <Text style={styles.primaryText}>Add overlay to video</Text>
       </Pressable>
+        </>
+      ) : null}
+      {activeVideoTool === "Stickers" ? (
       <View style={styles.stickerSection}>
         <Text style={styles.controlLabel}>Stickers</Text>
         <Text style={styles.helperCopy}>
-          Uses the same timing and animation selected above. More original Cheeto stickers can drop into this library later.
+          Tap a sticker to place it on the preview and timeline. Set when it appears before adding it.
         </Text>
+        <View style={styles.overlayTiming}>
+          <View>
+            <Text style={styles.overlayTimingLabel}>Appears · seconds</Text>
+            <TextInput
+              value={startAt}
+              onChangeText={setStartAt}
+              keyboardType="decimal-pad"
+              style={styles.overlayTimeInput}
+            />
+          </View>
+          <View style={styles.overlayTimingTrack}>
+            <View style={styles.overlayTimingFill} />
+          </View>
+          <View>
+            <Text style={styles.overlayTimingLabel}>Ends · seconds</Text>
+            <TextInput
+              value={endAt}
+              onChangeText={setEndAt}
+              keyboardType="decimal-pad"
+              style={styles.overlayTimeInput}
+            />
+          </View>
+        </View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -6038,8 +6387,16 @@ function VideoStudio({
             </Pressable>
           ))}
         </ScrollView>
+        <Text style={styles.helperCopy}>
+          {timeline.filter((layer) => layer.presetId.startsWith("sticker-")).length
+            ? `${timeline.filter((layer) => layer.presetId.startsWith("sticker-")).length} sticker layer${timeline.filter((layer) => layer.presetId.startsWith("sticker-")).length === 1 ? "" : "s"} added to this video.`
+            : "No stickers have been added yet."}
+        </Text>
       </View>
+      ) : null}
       {message ? <Text style={styles.syncMessage}>{message}</Text> : null}
+      {activeVideoTool === "Timeline" ? (
+        <>
       {timeline.length ? (
         <View style={styles.videoTimeline}>
           <View style={styles.listHeading}>
@@ -6097,6 +6454,9 @@ function VideoStudio({
       {!selectedMediaId && clip ? (
         <Text style={styles.helper}>This local clip stays on this iPhone. Choose the same video from the Shared Media Library if Trinitie should reopen it on her phone.</Text>
       ) : null}
+        </>
+      ) : null}
+      {activeVideoTool === "Export" ? (
       <View style={styles.videoExportCard}>
         <Text style={styles.eyebrow}>FINISHED VIDEO</Text>
         <Text style={styles.videoExportTitle}>Ready to make it real?</Text>
@@ -6115,6 +6475,15 @@ function VideoStudio({
             <Text style={styles.endCreditCopy}>Adds a short Cheeto-approved Nomadic Paws credit during the final three seconds.</Text>
           </View>
         </Pressable>
+        <View style={styles.endCreditPreview}>
+          <View style={styles.endCreditGlow} />
+          <Image source={require("./assets/cheeto-camera-photo.png")} style={styles.endCreditLogo} />
+          <Text style={styles.endCreditBrand}>NOMADIC PAWS</Text>
+          <Text style={styles.endCreditTagline}>Adventure Together</Text>
+          <View style={styles.endCreditRule} />
+          <Text style={styles.endCreditHandle}>🐾  @nomadicpawstv</Text>
+          <Text style={styles.endCreditApproval}>CHEETO APPROVED</Text>
+        </View>
         {rendering || renderProgress > 0 ? (
           <View style={styles.videoRenderProgressTrack}>
             <View style={[styles.videoRenderProgressFill, { width: `${Math.max(3, renderProgress * 100)}%` }]} />
@@ -6131,7 +6500,9 @@ function VideoStudio({
           </View>
         ) : null}
       </View>
+      ) : null}
     </ScrollView>
+    </>
   );
 }
 
@@ -6419,11 +6790,34 @@ function Pinterest({
     .sort((left, right) => left.date.localeCompare(right.date));
   const completedPublishedCount = publishedStories.length - backlogStories.length;
   const pickerStories = storyQueue === "backlog" ? backlogStories : stories;
-  const visibleMedia = media.filter((asset) => {
-    if (asset.kind !== "photo") return true;
-    const haystack = `${asset.display_name || ""} ${asset.original_name || ""} ${(asset.tags || []).join(" ")} ${asset.notes || ""}`.toLowerCase();
-    return haystack.includes(mediaQuery.trim().toLowerCase());
-  });
+  const storyWords = selected
+    ? `${selected.title} ${selected.description} ${selected.category}`
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((word) => word.length >= 4)
+    : [];
+  const rankedMedia = media
+    .filter((asset) => asset.kind === "photo")
+    .map((asset) => {
+      const haystack = `${asset.display_name || ""} ${asset.original_name || ""} ${(asset.tags || []).join(" ")} ${asset.notes || ""}`.toLowerCase();
+      const ratio = asset.width && asset.height ? asset.width / asset.height : 1;
+      const verticalScore = ratio < 1 ? 35 : 0;
+      const pinterestRatioScore = Math.max(0, 30 - Math.abs(ratio - 2 / 3) * 55);
+      const unusedScore = asset.usage_count === 0 ? 24 : Math.max(0, 12 - asset.usage_count * 3);
+      const storyScore = Math.min(60, storyWords.filter((word) => haystack.includes(word)).length * 15);
+      const cheetoScore = /cheeto|adventure|trail|cat/.test(haystack) ? 8 : 0;
+      return { asset, score: verticalScore + pinterestRatioScore + unusedScore + storyScore + cheetoScore };
+    })
+    .sort((left, right) => right.score - left.score || right.asset.created_at.localeCompare(left.asset.created_at));
+  const query = mediaQuery.trim().toLowerCase();
+  const visibleMedia = rankedMedia
+    .filter(({ asset }) => {
+      if (!query) return true;
+      const haystack = `${asset.display_name || ""} ${asset.original_name || ""} ${(asset.tags || []).join(" ")} ${asset.notes || ""}`.toLowerCase();
+      return haystack.includes(query);
+    })
+    .slice(0, query ? 40 : 12)
+    .map(({ asset }) => asset);
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text style={styles.eyebrow}>PINTEREST WORKSPACE</Text>
@@ -6456,7 +6850,10 @@ function Pinterest({
           onSelect={selectStory}
         />
       )}
-      <Text style={styles.controlLabel}>Find a Media Library photo</Text>
+      <View style={styles.listHeading}>
+        <Text style={styles.controlLabel}>Find a Media Library photo</Text>
+        <Text style={styles.listCount}>Best matches first</Text>
+      </View>
       <TextInput
         value={mediaQuery}
         onChangeText={setMediaQuery}
@@ -6464,6 +6861,9 @@ function Pinterest({
         placeholder="Search names, tags, hashtags, or notes"
         placeholderTextColor="#8b8075"
       />
+      <Text style={styles.helper}>
+        The first choices favor vertical 2:3 photos, unused originals, and words that match the selected Journal story. Search still reaches the rest of the library.
+      </Text>
       {!selected ? (
         <View style={styles.noticeBox}>
           <Text style={styles.noticeTitle}>You can choose all four photos now</Text>
@@ -7006,43 +7406,54 @@ function MediaLibrary({
   }
   async function uploadPastMedia() {
     setUploadMessage("");
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images", "videos"],
-      allowsMultipleSelection: true,
-      selectionLimit: 20,
-      quality: 1,
-      orderedSelection: true,
-    });
-    if (result.canceled) return;
-    setUploadingFinished(true);
     try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images", "videos"],
+        allowsMultipleSelection: true,
+        selectionLimit: 0,
+        quality: 1,
+        orderedSelection: true,
+      });
+      if (result.canceled) return;
+      setUploadingFinished(true);
       const collection = await ensureMediaLibraryCollection(token);
+      let savedCount = 0;
+      const failures: string[] = [];
       for (const [index, picked] of result.assets.entries()) {
         const isVideo = picked.type === "video" || picked.mimeType?.startsWith("video/");
         setUploadMessage(`Adding ${isVideo ? "video" : "photo"} ${index + 1} of ${result.assets.length}…`);
-        const info = await FileSystem.getInfoAsync(picked.uri);
-        const common = {
-          uri: picked.uri,
-          name: picked.fileName || `Cheeto-past-media-${Date.now()}-${index + 1}.${isVideo ? "mov" : "jpg"}`,
-          displayName: (picked.fileName || `Cheeto moment ${index + 1}`).replace(/\.[^.]+$/, ""),
-          mimeType: picked.mimeType,
-          byteSize: picked.fileSize || (info.exists ? info.size || 0 : 0),
-          width: picked.width,
-          height: picked.height,
-        };
-        if (isVideo) {
-          await uploadAdventureVideo(token, collection.id, {
-            ...common,
-            durationSeconds: Math.max(0, (picked.duration || 0) / 1000),
-          });
-        } else {
-          await uploadAdventurePhoto(token, collection.id, common);
+        try {
+          const info = await FileSystem.getInfoAsync(picked.uri);
+          const common = {
+            uri: picked.uri,
+            name: picked.fileName || `Cheeto-past-media-${Date.now()}-${index + 1}.${isVideo ? "mov" : "jpg"}`,
+            displayName: (picked.fileName || `Cheeto moment ${index + 1}`).replace(/\.[^.]+$/, ""),
+            mimeType: picked.mimeType,
+            byteSize: picked.fileSize || (info.exists ? info.size || 0 : 0),
+            width: picked.width,
+            height: picked.height,
+          };
+          if (isVideo) {
+            await uploadAdventureVideo(token, collection.id, {
+              ...common,
+              durationSeconds: Math.max(0, (picked.duration || 0) / 1000),
+            });
+          } else {
+            await uploadAdventurePhoto(token, collection.id, common);
+          }
+          savedCount += 1;
+        } catch (reason) {
+          failures.push(`${picked.fileName || `item ${index + 1}`}: ${reason instanceof Error ? reason.message : "upload failed"}`);
         }
       }
-      setUploadMessage("Saved directly in the shared Media Library—no Adventure card created.");
-      onUploaded();
+      if (savedCount) onUploaded();
+      setUploadMessage(
+        failures.length
+          ? `${savedCount} saved safely; ${failures.length} could not be added. ${failures.slice(0, 2).join(" · ")}`
+          : `${savedCount} saved directly in the shared Media Library—no Adventure card created.`,
+      );
     } catch (reason) {
-      setUploadMessage(reason instanceof Error ? reason.message : "Those finished photos could not be added.");
+      setUploadMessage(reason instanceof Error ? reason.message : "Those photos or videos could not be added.");
     } finally {
       setUploadingFinished(false);
     }
@@ -7818,7 +8229,7 @@ export default function App() {
     [pinterestBacklogCount, setPinterestBacklogCount] = useState<number | null>(null),
     [keyboardHeight, setKeyboardHeight] = useState(0);
   Font.useFonts({
-    CheetoKitty: require("./assets/fonts/CheetoKitty-Regular.ttf"),
+    CheetoKittyClean: require("./assets/fonts/CheetoKitty-Clean.ttf"),
   });
   useEffect(() => {
     const show = Keyboard.addListener(
@@ -10473,6 +10884,55 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: colors.barkSoft,
   },
+  videoToolBar: {
+    flexDirection: "row",
+    gap: 6,
+    backgroundColor: colors.bark,
+    borderRadius: 18,
+    padding: 6,
+    marginBottom: 16,
+  },
+  videoTool: {
+    flex: 1,
+    minHeight: 54,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+  },
+  videoToolActive: { backgroundColor: colors.white },
+  videoToolIcon: { color: colors.sand, fontSize: 15, fontWeight: "900" },
+  videoToolText: { color: colors.sand, fontSize: 8, fontWeight: "900" },
+  videoToolTextActive: { color: colors.terracottaDeep },
+  clipTrimCard: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.sandDeep,
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 18,
+  },
+  clipTrimPreview: {
+    minHeight: 38,
+    borderRadius: 999,
+    backgroundColor: colors.sand,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clipTrimPreviewText: { color: colors.terracottaDeep, fontSize: 10, fontWeight: "900" },
+  clipTrimInputs: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 13 },
+  clipTrimInput: {
+    minHeight: 44,
+    marginTop: 5,
+    borderRadius: 11,
+    backgroundColor: colors.sand,
+    paddingHorizontal: 12,
+    color: colors.bark,
+    fontSize: 15,
+    fontWeight: "900",
+  },
+  clipTrimLine: { width: 24, height: 3, borderRadius: 3, backgroundColor: colors.terracotta, marginTop: 18 },
   videoProjectSection: {
     backgroundColor: "#f7f1e7",
     borderWidth: 1,
@@ -10557,9 +11017,25 @@ const styles = StyleSheet.create({
     lineHeight: 25,
     fontWeight: "900",
     textAlign: "center",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 7,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
   },
+  videoStickerPreviewStack: {
+    position: "absolute",
+    right: "8%",
+    bottom: "32%",
+    width: 82,
+    height: 82,
+  },
+  videoStickerPreview: {
+    position: "absolute",
+    width: 72,
+    height: 72,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  videoStickerPreviewImage: { width: 72, height: 72 },
+  videoStickerPreviewGlyph: { fontSize: 52 },
   videoProgress: {
     position: "absolute",
     left: "7%",
@@ -10802,6 +11278,35 @@ const styles = StyleSheet.create({
   endCreditCheckText: { color: colors.white, fontWeight: "900" },
   endCreditTitle: { color: colors.bark, fontSize: 12, fontWeight: "900" },
   endCreditCopy: { color: colors.barkSoft, fontSize: 10, lineHeight: 15, marginTop: 2 },
+  endCreditPreview: {
+    aspectRatio: 9 / 16,
+    maxHeight: 390,
+    width: "62%",
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.bark,
+    borderRadius: 18,
+    borderWidth: 0,
+    overflow: "hidden",
+    marginBottom: 17,
+    paddingHorizontal: 18,
+  },
+  endCreditGlow: {
+    position: "absolute",
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    backgroundColor: "#c1734b24",
+    top: -78,
+    right: -82,
+  },
+  endCreditLogo: { width: 66, height: 66, borderRadius: 17, marginBottom: 11 },
+  endCreditBrand: { color: "#fff4df", fontSize: 15, fontWeight: "900", letterSpacing: 1.8 },
+  endCreditTagline: { color: "#f3c7a8", fontFamily: Platform.OS === "ios" ? "Georgia" : "serif", fontStyle: "italic", fontSize: 13, marginTop: 4 },
+  endCreditRule: { width: 66, height: 2, borderRadius: 2, backgroundColor: colors.terracotta, marginVertical: 11 },
+  endCreditHandle: { color: "#fff4df", fontSize: 10, fontWeight: "700", letterSpacing: 0.3 },
+  endCreditApproval: { color: "#fff4df", fontSize: 7, fontWeight: "900", letterSpacing: 1.2, backgroundColor: colors.terracotta, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, marginTop: 12 },
   videoRenderProgressTrack: { height: 9, backgroundColor: colors.sand, borderRadius: 999, overflow: "hidden", marginBottom: 7 },
   videoRenderProgressFill: { height: 9, backgroundColor: colors.terracotta, borderRadius: 999 },
   videoRenderStage: { fontSize: 11, fontWeight: "800", color: colors.sageDeep, marginBottom: 12 },
@@ -10875,8 +11380,8 @@ const styles = StyleSheet.create({
   sharedVideoSection: { marginBottom: 18 },
   sharedVideoRow: { gap: 10, paddingRight: 20, paddingBottom: 2 },
   sharedVideoCard: {
-    width: 150,
-    minHeight: 112,
+    width: 164,
+    minHeight: 184,
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.sandDeep,
@@ -10888,18 +11393,26 @@ const styles = StyleSheet.create({
     borderColor: colors.terracotta,
     padding: 12,
   },
-  sharedVideoIcon: {
-    width: 31,
-    height: 31,
-    borderRadius: 16,
-    paddingTop: 7,
-    backgroundColor: colors.sand,
-    color: colors.terracottaDeep,
-    textAlign: "center",
-    fontSize: 11,
-    fontWeight: "900",
+  sharedVideoThumbnail: {
+    height: 96,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: colors.bark,
     marginBottom: 9,
+    position: "relative",
   },
+  sharedVideoPlayBadge: {
+    position: "absolute",
+    left: 9,
+    bottom: 9,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#fff4dfe8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sharedVideoPlayGlyph: { color: colors.terracottaDeep, fontSize: 11, fontWeight: "900", marginLeft: 2 },
   sharedVideoName: {
     color: colors.bark,
     fontSize: 12,

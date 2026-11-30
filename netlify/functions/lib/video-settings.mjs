@@ -1,7 +1,7 @@
 const statuses = ['Draft', 'Ready', 'Handed Off', 'Posted']
 const people = ['Katie', 'Trinitie']
 const platforms = ['Instagram Reels', 'TikTok', 'YouTube Shorts']
-const animations = ['Typewriter', 'Word by word', 'Flicker', 'Fade', 'Pop', 'Slide up', 'Bounce', 'Wiggle', 'Zoom']
+const animations = ['None', 'Typewriter', 'Word by word', 'Flicker', 'Fade', 'Pop', 'Slide up', 'Bounce', 'Wiggle', 'Zoom']
 
 function validOverlay(item = {}) {
   return typeof item.id === 'string' && item.id.length <= 100
@@ -18,6 +18,14 @@ function validOverlay(item = {}) {
     && animations.includes(item.animation)
     && typeof item.boxed === 'boolean'
     && typeof item.uppercase === 'boolean'
+    && (item.type === undefined || ['text', 'sticker', 'caption'].includes(item.type))
+    && (item.x === undefined || (Number.isFinite(Number(item.x)) && Number(item.x) >= 0 && Number(item.x) <= 1))
+    && (item.y === undefined || (Number.isFinite(Number(item.y)) && Number(item.y) >= 0 && Number(item.y) <= 1))
+    && (item.scale === undefined || (Number.isFinite(Number(item.scale)) && Number(item.scale) >= 0.25 && Number(item.scale) <= 3))
+    && (item.rotation === undefined || (Number.isFinite(Number(item.rotation)) && Number(item.rotation) >= -720 && Number(item.rotation) <= 720))
+    && (item.zIndex === undefined || (Number.isInteger(Number(item.zIndex)) && Number(item.zIndex) >= 0 && Number(item.zIndex) <= 100))
+    && (item.fontSize === undefined || (Number.isFinite(Number(item.fontSize)) && Number(item.fontSize) >= 18 && Number(item.fontSize) <= 120))
+    && (item.alignment === undefined || ['left', 'center', 'right'].includes(item.alignment))
 }
 
 export function validVideoProject(input = {}) {

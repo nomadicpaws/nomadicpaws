@@ -34,7 +34,7 @@
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/CheetoKitty-Regular.ttf"
+            "./assets/fonts/CheetoKitty-Clean.ttf"
           ]
         }
       ],
