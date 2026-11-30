@@ -2,8 +2,8 @@
 title: "Was Cheeto the Rat—or Was He Chasing the Rats Into the House?"
 description: "When Cheeto arrived, every sign of rats vanished—but his pantry knowledge and a cat-sized hole created a much funnier mystery."
 category: Cheeto Diaries
-image: /images/hero/cheeto-desert-sunset-share-1200x630.jpg
-image_alt: Cheeto against an Arizona desert sunset
+image: /images/journal-covers/rat-mystery.jpg
+image_alt: Illustration of an orange tabby inspecting a small opening beside a pantry
 image_aspect: "16/9"
 draft: false
 date: 2026-09-13T13:33:00.000-07:00

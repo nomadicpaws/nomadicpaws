@@ -4,8 +4,8 @@ description: The practical cat-hiking gear that comes with Cheeto on every
   adventure, from his secure harness and backpack carrier to water and trail
   essentials.
 category: Tips
-image: /images/hero/cheeto-desert-sunset-share-1200x630.jpg
-image_alt: Cheeto against an Arizona desert sunset
+image: /images/journal-covers/hike-packing.jpg
+image_alt: Illustration of an orange tabby beside a hiking backpack, harness, water bottles, and bowl
 image_aspect: "16/9"
 draft: false
 date: 2026-09-06T13:33:00.000-07:00

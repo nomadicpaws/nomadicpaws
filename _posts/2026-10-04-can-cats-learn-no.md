@@ -2,8 +2,8 @@
 title: "Why Cats Need “No” in Their Vocabulary: What a Dead Lizard Taught Me"
 description: "A backyard lizard incident taught me why “no” matters for an adventure cat—and how clear communication supports safer outdoor time."
 category: Tips
-image: /images/hero/cheeto-desert-sunset-share-1200x630.jpg
-image_alt: Cheeto against an Arizona desert sunset
+image: /images/journal-covers/cat-boundary.jpg
+image_alt: Illustration of a harnessed orange tabby pausing in a desert yard near a lizard
 image_aspect: "16/9"
 draft: false
 date: 2026-10-04T13:33:00.000-07:00

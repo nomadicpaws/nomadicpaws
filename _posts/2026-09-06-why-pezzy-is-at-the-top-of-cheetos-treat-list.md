@@ -4,8 +4,9 @@ description: Why Cheeto loves Pezzy treats—and why their single-ingredient,
   invasive-species approach makes this conservation-minded brand one we believe
   in.
 category: Tips
-image: /images/products/pezzy-lionfish-sticks.png
-image_alt: Pezzy Lionfish Sticks package
+image: /images/journal-covers/pezzy-treat-list.jpg
+image_alt: Illustration of an orange tabby watching dried fish treats on a camp table
+image_aspect: "16/9"
 draft: false
 date: 2026-08-30T13:33:00.000-07:00
 ---

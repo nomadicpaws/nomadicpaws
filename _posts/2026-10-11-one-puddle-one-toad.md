@@ -2,8 +2,8 @@
 title: "One Puddle, One Toad, and Cheeto's Very Particular Adventure"
 description: "An evening hike with Cheeto at Catalina State Park, featuring one very particular puddle, a quick-moving toad, and a well-earned nap."
 category: Trail Reports
-image: /images/hero/cheeto-desert-sunset-share-1200x630.jpg
-image_alt: Cheeto against an Arizona desert sunset
+image: /images/journal-covers/puddle-and-toad.jpg
+image_alt: Illustration of a harnessed orange tabby beside a trail puddle as a toad hops away
 image_aspect: "16/9"
 draft: false
 date: 2026-10-11T13:33:00.000-07:00

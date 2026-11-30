@@ -2,8 +2,8 @@
 title: "Why I Rearranged My Furniture So My Cat Never Learns to Open the Door"
 description: "Why I rearranged my furniture to keep my smart cat from discovering he can probably open a lever-style door."
 category: Cheeto Diaries
-image: /images/hero/cheeto-desert-sunset-share-1200x630.jpg
-image_alt: Cheeto against an Arizona desert sunset
+image: /images/journal-covers/furniture-rearrangement.jpg
+image_alt: Illustration of an orange tabby watching a door handle with a chair set away from the door
 image_aspect: "16/9"
 draft: false
 date: 2026-09-27T13:33:00.000-07:00

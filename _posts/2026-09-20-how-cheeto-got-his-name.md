@@ -2,8 +2,8 @@
 title: "How Cheeto Got His Name: The Great Hot Cheetos Heist"
 description: "Cheeto earned his name by stealing an entire bag of Hot Cheetos from my hand and sprinting under the bed."
 category: Cheeto Diaries
-image: /images/hero/cheeto-desert-sunset-share-1200x630.jpg
-image_alt: Cheeto against an Arizona desert sunset
+image: /images/journal-covers/hot-cheetos-heist.jpg
+image_alt: Illustration of an orange tabby carrying a red snack bag under a bed
 image_aspect: "16/9"
 draft: false
 date: 2026-09-20T13:33:00.000-07:00
