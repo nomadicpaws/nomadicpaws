@@ -17,8 +17,12 @@ test('canonical prices ignore browser price input and reject invalid quantities'
   assert.throws(() => normalizeItems([{sku:'NP-PEZ-LION',quantity:60},{sku:'NP-PEZ-LION',quantity:60}]));
 });
 test('bundle shares component stock without a phantom bundle decrement', () => {
-  assert.deepEqual(stockEffects([{sku:'NP-PEZ-BUNDLE3',quantity:1},...lion]),[{sku:'NP-PEZ-CARP',quantity:1},{sku:'NP-PEZ-LION',quantity:2},{sku:'NP-PEZ-NILGAI',quantity:1}]);
-  assert.equal(availableStock(CATALOG[0],[{sku:'NP-PEZ-CARP',on_hand:5,reserved:2},{sku:'NP-PEZ-LION',on_hand:4,reserved:0},{sku:'NP-PEZ-NILGAI',on_hand:6,reserved:0}]),3);
+  const bundle = [{sku:'NP-PEZ-BUNDLE3',quantity:1}];
+  assert.equal(quote(bundle, 'web', env).subtotalCents, 6000);
+  assert.deepEqual(stockEffects([...bundle,...lion]),[{sku:'NP-PEZ-CARP',quantity:1},{sku:'NP-PEZ-DEVIL',quantity:1},{sku:'NP-PEZ-LION',quantity:2},{sku:'NP-PEZ-NILGAI',quantity:1}]);
+  const stock = [{sku:'NP-PEZ-CARP',on_hand:5,reserved:2},{sku:'NP-PEZ-LION',on_hand:4,reserved:0},{sku:'NP-PEZ-NILGAI',on_hand:6,reserved:0}];
+  assert.equal(availableStock(CATALOG[0],stock),0);
+  assert.equal(availableStock(CATALOG[0],[...stock,{sku:'NP-PEZ-DEVIL',on_hand:4,reserved:2}]),2);
 });
 test('monthly perk affects only shipping within its validity period', () => {
   const perk = {code:'PACK-NOV',startsAt:'2026-11-01T00:00:00Z',expiresAt:'2026-12-01T00:00:00Z'};

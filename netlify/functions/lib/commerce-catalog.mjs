@@ -1,6 +1,6 @@
 // Prices are carried over from the existing storefront and register.
 export const CATALOG = Object.freeze([
-  { sku: 'NP-PEZ-BUNDLE3', id: 'pezzy-trail-pack-bundle', name: 'Nomadic Paws Trail Pack (3-Flavor Bundle)', taxCode: 'txcd_36010004', unitPriceCents: 5000, image: '/images/products/pezzy-trail-pack-bundle.jpg', active: true, components: { 'NP-PEZ-LION': 1, 'NP-PEZ-NILGAI': 1, 'NP-PEZ-CARP': 1 } },
+  { sku: 'NP-PEZ-BUNDLE3', id: 'pezzy-trail-pack-bundle', name: 'Nomadic Paws Trail Pack (4-Flavor Bundle)', taxCode: 'txcd_36010004', unitPriceCents: 6000, image: '/images/pezzy-logo.png', active: true, components: { 'NP-PEZ-LION': 1, 'NP-PEZ-NILGAI': 1, 'NP-PEZ-CARP': 1, 'NP-PEZ-DEVIL': 1 } },
   { sku: 'NP-PEZ-LION', id: 'pezzy-lionfish-sticks', name: 'Pezzy Lionfish Sticks', taxCode: 'txcd_36010004', unitPriceCents: 2100, image: '/images/products/pezzy-lionfish-sticks.png', active: true, affiliateUrl: 'https://pezzypets.com/products/lionfish-sticks?sca_ref=11859855.fBiDjsDHsK' },
   { sku: 'NP-PEZ-NILGAI', id: 'pezzy-nilgai-antelope-heart', name: 'Pezzy Nilgai Antelope Heart', taxCode: 'txcd_36010004', unitPriceCents: 1800, image: '/images/products/pezzy-nilgai-heart.png', active: true, affiliateUrl: 'https://pezzypets.com/products/nilgai-antelope-heart-single-ingredient?sca_ref=11859855.fBiDjsDHsK' },
   { sku: 'NP-PEZ-CARP', id: 'pezzy-silver-carp-chips', name: 'Pezzy Silver Carp Chips', taxCode: 'txcd_36010004', unitPriceCents: 1700, image: '/images/products/pezzy-silver-carp-chips.png', active: true, affiliateUrl: 'https://pezzypets.com/products/single-ingredient-silver-carp-chips?sca_ref=11859855.fBiDjsDHsK' },
@@ -22,7 +22,7 @@ export function normalizeItems(items) {
   return [...quantities].sort(([a], [b]) => a.localeCompare(b)).map(([sku, quantity]) => ({ ...CATALOG.find(p => p.sku === sku), quantity }));
 }
 
-// Bundles are assembled from the three physical component SKUs. No second stock pool.
+// Bundles use the inventory of their physical component SKUs.
 export function stockEffects(items) {
   const effects = new Map();
   for (const item of normalizeItems(items)) {
