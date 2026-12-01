@@ -471,13 +471,17 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.55rem;
+    isolation: isolate;
   }
 
   .np-product-photo-gallery a {
     display: block;
     min-width: 0;
-    border-radius: 8px;
-    background: #FFFDF9;
+  }
+
+  .np-product-photo-gallery a:focus-visible {
+    outline: 2px solid #874322;
+    outline-offset: 2px;
   }
 
   .np-product-photo {
@@ -487,8 +491,7 @@
     object-fit: contain;
     padding: 0.4rem;
     box-sizing: border-box;
-    border-radius: 8px;
-    background: #FFFDF9;
+    mix-blend-mode: multiply;
   }
 
   @media (max-width: 520px) {
