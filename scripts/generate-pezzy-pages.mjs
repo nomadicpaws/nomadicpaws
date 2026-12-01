@@ -11,16 +11,34 @@ const catalog = JSON.parse(store.match(schemaPattern)[1]).itemListElement
 const sectionPattern = /<header class="np-store-hero">[\s\S]*?(?=<p class="np-treats-grid-label"><a href="\/shipping-returns\/"|<section class="np-review-section")/
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
-for (const slug of PEZZY_PRODUCT_SLUGS) {
+for (const [index, slug] of PEZZY_PRODUCT_SLUGS.entries()) {
   const id = slug.slice('pezzy-'.length)
   const url = origin + '/products/' + slug
   const product = catalog.find(item => item.offers.url.endsWith('#' + id))
   const start = store.indexOf('<div class="np-treat-card" id="' + id + '">')
   const end = store.indexOf('<div class="np-treat-card', start + 1)
   if (!product || start < 0 || end < 0) throw new Error('Missing storefront card or metadata for ' + slug)
-  const card = store.slice(start, end)
+  const sourceCard = store.slice(start, end)
+  const hero = sourceCard.match(/<a class="np-treat-hero [^"]+"[^>]*>\s*(<img[^>]+>)\s*<\/a>/)
+  const photos = sourceCard.match(/<details class="np-product-detail">\s*<summary>Product photos[^<]*<\/summary>[\s\S]*?<\/details>/)
+  if (!hero || !photos) throw new Error('Missing product photos for ' + slug)
+  const slides = [hero[1], ...Array.from(photos[0].matchAll(/<img[^>]+>/g), match => match[0])]
+  const uniqueSlides = slides.filter((slide, position) => {
+    const src = slide.match(/\bsrc="([^"]+)"/)?.[1]
+    return slides.findIndex(candidate => candidate.match(/\bsrc="([^"]+)"/)?.[1] === src) === position
+  })
+  const gallery = `<section class="np-feature-gallery" aria-label="Product photos" data-product-gallery>
+    ${uniqueSlides.map((image, i) => `<figure data-gallery-slide${i ? ' hidden' : ''}>${image}</figure>`).join('')}
+    <div class="np-feature-gallery-controls" data-gallery-controls hidden>
+      <button type="button" data-gallery-step="-1" aria-label="Previous product photo">←</button>
+      <span data-gallery-count aria-live="polite">1 / ${uniqueSlides.length}</span>
+      <button type="button" data-gallery-step="1" aria-label="Next product photo">→</button>
+    </div>
+  </section>`
+  const card = sourceCard
     .replace(/<!--[^]*?-->\s*$/, '')
-    .replace(/<a class="(np-treat-hero [^"]+)"[^>]*>(\s*<img[^>]+>\s*)<\/a>/, '<div class="$1">$2</div>')
+    .replace(hero[0], gallery)
+    .replace(photos[0], '')
     .replace(/<h3 class="np-treat-name">([^<]+)<\/h3>/, '<h1 class="np-treat-name">$1</h1>')
   const title = escape(product.name + ' | Nomadic Paws')
   const description = escape(product.description)
@@ -28,7 +46,11 @@ for (const slug of PEZZY_PRODUCT_SLUGS) {
   // Stock is checked by the shared cart at runtime.
   delete offer.availability
   const structuredData = JSON.stringify({ '@context': 'https://schema.org', ...product, offers: offer }).replaceAll('<', '\\u003c')
+  const next = PEZZY_PRODUCT_SLUGS[(index + 1) % PEZZY_PRODUCT_SLUGS.length]
+  const nextName = catalog.find(item => item.offers.url.endsWith('#' + next.slice('pezzy-'.length))).name
   const page = store
+    .replace('<body>', '<body class="np-product-feature">')
+    .replace('</head>', '<link rel="stylesheet" href="/css/pezzy-feature.css"><script src="/js/product-gallery.js" defer></script></head>')
     .replace(/<title>[^<]+<\/title>/, '<title>' + title + '</title>')
     .replace(/(<link rel="canonical" href=")[^"]+/, '$1' + url)
     .replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]+/g, '$1' + description)
@@ -37,8 +59,11 @@ for (const slug of PEZZY_PRODUCT_SLUGS) {
     .replace(/(<meta (?:name|property)="(?:og:image|twitter:image)" content=")[^"]+/g, '$1' + product.image)
     .replace(schemaPattern, () => '<script type="application/ld+json">' + structuredData + '</script>')
     .replace(sectionPattern, () => `<section class="np-treats-section">
-      <div class="np-treats-grid" style="grid-template-columns:minmax(0,1fr);max-width:680px;margin-inline:auto">
-        <a href="/cheetos-store/#${id}">← Back to Cheeto’s Store</a>
+      <div class="np-feature-wrap">
+        <nav class="np-feature-nav" aria-label="Product navigation">
+          <a href="/cheetos-store/#${id}">← Back to Cheeto’s Store</a>
+          <a href="/products/${next}">Next: ${escape(nextName)} →</a>
+        </nav>
         ${card}
       </div>
       `)

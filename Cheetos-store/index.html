@@ -304,6 +304,12 @@
 
   a.np-treat-hero:focus-visible { outline: 3px solid #4A3728; outline-offset: -4px; }
 
+  body:not(.np-product-feature) .np-product-detail:has(.np-product-photo-gallery),
+  body:not(.np-product-feature) .np-product-detail:has(.np-first-review-link),
+  body:not(.np-product-feature) .np-review-section {
+    display: none;
+  }
+
   /* ---------- Product information accordions ---------- */
   .np-product-accordions {
     margin-top: 1rem;

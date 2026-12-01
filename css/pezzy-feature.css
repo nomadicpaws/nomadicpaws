@@ -1,0 +1,81 @@
+.np-feature-wrap {
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.np-feature-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  margin-block: 0 1.25rem;
+}
+
+.np-feature-wrap a,
+.np-product-feature .np-treats-grid-label a {
+  color: #874322;
+  text-underline-offset: .22em;
+}
+
+.np-feature-wrap a:focus-visible,
+.np-feature-gallery button:focus-visible {
+  outline: 2px solid #874322;
+  outline-offset: 4px;
+}
+
+.np-product-feature .np-treat-card,
+.np-product-feature .np-treat-card:hover {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.np-product-feature .np-treat-body {
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem) 0 0;
+}
+
+.np-product-feature .np-treat-name {
+  font-size: clamp(2.15rem, 6vw, 4.5rem);
+  line-height: 1.06;
+}
+
+.np-feature-gallery figure {
+  margin: 0;
+  background: #eee7dc;
+  aspect-ratio: 3 / 2;
+}
+
+.np-feature-gallery figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.np-feature-gallery figure:first-child img {
+  object-fit: cover;
+}
+
+.np-feature-gallery-controls:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  padding-block: .65rem;
+  color: #4a3728;
+}
+
+.np-feature-gallery-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #985833;
+  border-radius: 999px;
+  background: #faf5eb;
+  color: #874322;
+  font: inherit;
+  cursor: pointer;
+}
