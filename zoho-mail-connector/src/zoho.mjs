@@ -63,21 +63,49 @@ export async function readMessage(args, env, fetchImpl = fetch) {
   return zohoRequest(`/accounts/${encodeURIComponent(accountId)}/folders/${encodeURIComponent(args.folder_id)}/messages/${encodeURIComponent(args.message_id)}/content?includeBlockContent=true`, env, {}, fetchImpl);
 }
 
+export async function listDrafts(args, env, fetchImpl = fetch) {
+  const account = encodeURIComponent(required("ZOHO_MAIL_ACCOUNT_ID", env));
+  const folder = required("ZOHO_MAIL_DRAFTS_FOLDER_ID", env);
+  const limit = Math.min(Math.max(Math.trunc(Number(args.limit)) || 10, 1), 25);
+  const params = new URLSearchParams({ folderId: folder, start: "1", limit: String(limit), includeto: "true" });
+  const result = await zohoRequest(`/accounts/${account}/messages/view?${params}`, env, {}, fetchImpl);
+  return { folder_id: folder, drafts: result.data || [] };
+}
+
+export async function readDraft(args, env, fetchImpl = fetch) {
+  return readMessage({ folder_id: required("ZOHO_MAIL_DRAFTS_FOLDER_ID", env), message_id: args.message_id }, env, fetchImpl);
+}
+
+export async function findThreadMessages(args, env, fetchImpl = fetch) {
+  const threadId = String(args.thread_id || "");
+  if (!/^\d{1,30}$/.test(threadId)) throw new Error("A Zoho numeric thread_id is required");
+  const { messages } = await searchMail({ query: args.query, limit: 25 }, env, fetchImpl);
+  return {
+    conversation_reference: `zoho-thread:${threadId}`,
+    complete: false,
+    messages: messages.filter(message => String(message.threadId) === threadId)
+  };
+}
+
 export async function createDraft(args, env, fetchImpl = fetch) {
   const accountId = required("ZOHO_MAIL_ACCOUNT_ID", env);
-  if (!args.to || !args.subject || !args.body) throw new Error("to, subject, and body are required");
+  const to = typeof args.to === "string" ? args.to.trim() : "";
+  if (to.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to) || args.cc || args.bcc) {
+    throw new Error("Enter one recipient address. CC and BCC are disabled.");
+  }
+  if (typeof args.subject !== "string" || !args.subject.trim() || args.subject.length > 250 || /[\r\n]/.test(args.subject) ||
+      typeof args.body !== "string" || !args.body.trim() || args.body.length > 30000) {
+    throw new Error("Enter a subject and draft body within the allowed lengths.");
+  }
   const payload = {
     mode: "draft",
     fromAddress: required("ZOHO_MAIL_FROM_ADDRESS", env),
-    toAddress: String(args.to),
-    ccAddress: args.cc ? String(args.cc) : undefined,
-    bccAddress: args.bcc ? String(args.bcc) : undefined,
+    toAddress: to,
     subject: String(args.subject),
     content: String(args.body),
-    mailFormat: args.format === "html" ? "html" : "plaintext",
+    mailFormat: "plaintext",
     askReceipt: "no"
   };
-  Object.keys(payload).forEach((key) => payload[key] === undefined && delete payload[key]);
   const result = await zohoRequest(`/accounts/${encodeURIComponent(accountId)}/messages`, env, {
     method: "POST",
     body: JSON.stringify(payload)

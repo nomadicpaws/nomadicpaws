@@ -164,11 +164,18 @@ export async function change(db, input) {
       const summary = field(input.summary,'conversation notes',3000,true)
       const state = field(input.state,'response category',20,true)
       if (!['new','waiting','interested','declined','closed','opt-out','bounce'].includes(state)) throw invalid('Choose a response category.')
-      const result = await db.query(`INSERT INTO business_conversations(id,contact_id,external_ref,status,summary)
-        SELECT $1,id,$3,$4,$5 FROM business_contacts WHERE id=$2
-        ON CONFLICT(external_ref) DO UPDATE SET status=EXCLUDED.status, summary=EXCLUDED.summary, updated_at=now()
+      const followUp = field(input.followUpOn, 'follow-up date', 10)
+      if (followUp) {
+        const date = new Date(followUp + 'T00:00:00Z')
+        if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(followUp) || !Number.isFinite(date.valueOf()) ||
+            date.toISOString().slice(0, 10) !== followUp) throw invalid('Enter a valid follow-up date.')
+      }
+      const result = await db.query(`INSERT INTO business_conversations(id,contact_id,external_ref,status,summary,follow_up_on)
+        SELECT $1,id,$3,$4,$5,$6::date FROM business_contacts WHERE id=$2
+        ON CONFLICT(external_ref) DO UPDATE SET status=EXCLUDED.status, summary=EXCLUDED.summary,
+        follow_up_on=CASE WHEN $7 THEN EXCLUDED.follow_up_on ELSE business_conversations.follow_up_on END, updated_at=now()
         WHERE business_conversations.contact_id=EXCLUDED.contact_id RETURNING id`,
-      [randomUUID(),contactId,externalRef,state,summary])
+      [randomUUID(),contactId,externalRef,state,summary,followUp || null,Object.hasOwn(input, 'followUpOn')])
       return { target: updated(result).id }
     }
     default: throw invalid('Choose a valid Business Center action.')
@@ -193,7 +200,7 @@ export default async function business(request) {
         pool.query('SELECT * FROM business_drafts ORDER BY updated_at DESC'),
         pool.query('SELECT * FROM business_products ORDER BY updated_at DESC'),
         pool.query('SELECT * FROM business_suppliers ORDER BY updated_at DESC'),
-        pool.query('SELECT * FROM business_conversations ORDER BY updated_at DESC'),
+        pool.query("SELECT *, to_char(follow_up_on,'YYYY-MM-DD') AS follow_up_date FROM business_conversations ORDER BY follow_up_on NULLS LAST, updated_at DESC"),
         pool.query(`SELECT i.sku,i.on_hand,i.reserved FROM commerce_inventory i
           WHERE i.sku=ANY($1::text[]) OR EXISTS (SELECT 1 FROM business_variants v WHERE v.sku=i.sku)
           ORDER BY i.sku`, [stockedStorefront.map(product => product.sku)]),

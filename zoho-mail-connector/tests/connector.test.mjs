@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, handleMcp } from "../src/mcp.mjs";
-import { createDraft, resetTokenCacheForTests } from "../src/zoho.mjs";
+import { createDraft, listDrafts, readDraft, findThreadMessages, resetTokenCacheForTests } from "../src/zoho.mjs";
 import { signToken, verifyToken, pkceChallenge } from "../src/security.mjs";
 import { register } from "../src/oauth.mjs";
 
 test("tool surface contains no sending or destructive mail actions", () => {
-  assert.deepEqual(TOOLS.map((tool) => tool.name), ["search_mail", "read_message", "create_draft"]);
+  assert.deepEqual(TOOLS.map((tool) => tool.name), ["search_mail", "read_message", "list_drafts", "read_draft", "find_thread_messages", "create_draft"]);
   const surface = JSON.stringify(TOOLS).toLowerCase();
   for (const prohibited of ["send_mail", "delete_mail", "archive_mail", "move_mail", "spam_mail"]) assert.equal(surface.includes(prohibited), false);
 });
@@ -35,6 +35,29 @@ test("draft requests force mode=draft and never accept a send mode", async () =>
   const payload = JSON.parse(calls[1].options.body);
   assert.equal(payload.mode, "draft");
   assert.equal(payload.askReceipt, "no");
+  assert.equal(payload.mailFormat, "plaintext");
+  await assert.rejects(createDraft({ to: "a@example.com,b@example.com", subject: "Hi", body: "Draft" }, env, fakeFetch), /one recipient/);
+  await assert.rejects(createDraft({ to: "a@example.com", cc: "b@example.com", subject: "Hi", body: "Draft" }, env, fakeFetch), /one recipient/);
+  assert.equal(calls.length, 2);
+});
+
+test("draft retrieval stays in the configured folder and reply lookup filters by exact thread ID", async () => {
+  resetTokenCacheForTests();
+  const calls = [];
+  const fakeFetch = async (url, options) => {
+    calls.push({ url: new URL(url), options });
+    if (String(url).includes("/oauth/v2/token")) return Response.json({ access_token: "test" });
+    return Response.json({ data: [{ messageId: "42", threadId: "55" }, { messageId: "43", threadId: "56" }] });
+  };
+  const env = { ZOHO_MAIL_REFRESH_TOKEN: "r", ZOHO_MAIL_CLIENT_ID: "i", ZOHO_MAIL_CLIENT_SECRET: "s", ZOHO_MAIL_ACCOUNT_ID: "1", ZOHO_MAIL_DRAFTS_FOLDER_ID: "9" };
+  assert.equal((await listDrafts({ limit: 100 }, env, fakeFetch)).folder_id, "9");
+  await readDraft({ message_id: "42", folder_id: "99" }, env, fakeFetch);
+  const thread = await findThreadMessages({ query: "licensing", thread_id: "55" }, env, fakeFetch);
+  assert.deepEqual(thread, { conversation_reference: "zoho-thread:55", complete: false, messages: [{ messageId: "42", threadId: "55" }] });
+  assert.equal(calls[1].url.searchParams.get("folderId"), "9");
+  assert.equal(calls[1].url.searchParams.get("limit"), "25");
+  assert.match(calls[2].url.pathname, /\/folders\/9\/messages\/42\/content$/);
+  assert.ok(calls.slice(1).every(call => !call.options.method));
 });
 
 test("signed connector tokens reject tampering and PKCE is deterministic", () => {

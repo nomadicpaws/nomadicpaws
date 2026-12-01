@@ -226,12 +226,13 @@ function renderPartnerships() {
   $('conversation-list').replaceChildren(...records.conversations.map(entry => {
     const card = make('article')
     card.append(make('h3', company(entry.contact_id)), make('p', entry.status + ' · ' + entry.external_ref), make('p', entry.summary),
-      action('Edit conversation', () => fill(conversationForm, { contactId: entry.contact_id, externalRef: entry.external_ref, state: entry.status, summary: entry.summary })),
+      action('Edit conversation', () => fill(conversationForm, { contactId: entry.contact_id, externalRef: entry.external_ref, state: entry.status, summary: entry.summary, followUpOn: entry.follow_up_date || '' })),
       action('Prepare a reply', () => {
         draftForm.reset()
         fill(draftForm, { contactId: entry.contact_id })
         draftForm.elements.subject.focus()
       }))
+    if (entry.follow_up_date) card.append(make('p', 'Follow up ' + entry.follow_up_date))
     return card
   }))
   $('apollo-state').textContent = records.settings.apolloKeyConfigured ? 'Apollo key configured. CSV imports remain available.' : 'Apollo key is optional. CSV imports are available.'
