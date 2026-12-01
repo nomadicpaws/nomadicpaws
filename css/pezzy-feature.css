@@ -42,10 +42,24 @@
   line-height: 1.06;
 }
 
+.np-feature-gallery {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+}
+
 .np-feature-gallery figure {
   margin: 0;
   background: #eee7dc;
   aspect-ratio: 4 / 3;
+}
+
+.np-feature-gallery .np-feature-package {
+  background: var(--np-sand);
+  isolation: isolate;
+}
+
+.np-feature-package img {
+  mix-blend-mode: multiply;
 }
 
 .np-feature-gallery figure img {
@@ -69,21 +83,41 @@
 }
 
 .np-feature-gallery-controls:not([hidden]) {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  padding-block: .65rem;
-  color: #4a3728;
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .np-feature-gallery-controls button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid #985833;
+  border: 0;
   border-radius: 999px;
-  background: #faf5eb;
+  background: rgba(250, 245, 235, .94);
   color: #874322;
-  font: inherit;
+  font: 1.45rem/1 system-ui, sans-serif;
   cursor: pointer;
+  pointer-events: auto;
+}
+
+.np-feature-gallery-controls button:first-child { inset-inline-start: .65rem; }
+.np-feature-gallery-controls button:last-child { inset-inline-end: .65rem; }
+
+.np-feature-gallery [data-gallery-count] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .np-feature-gallery:not(:hover):not(:focus-within) .np-feature-gallery-controls button {
+    opacity: 0;
+    pointer-events: none;
+  }
 }

@@ -26,7 +26,8 @@ async function featureSlide(image, slug, index) {
   }))
   const [small, large] = variants
   const srcset = small.width === large.width ? '' : `${small.url} ${small.width}w, ${large.url} ${large.width}w`
-  return `<figure data-gallery-slide${index ? ' hidden' : ''}><img alt="${alt}" width="${large.width}" height="${large.height}" sizes="(max-width: 1000px) calc(100vw - 2rem), 960px" ${index ? 'data-src' : 'src'}="${large.url}"${srcset ? ` ${index ? 'data-srcset' : 'srcset'}="${srcset}"` : ''}${index ? ' decoding="async"' : ' fetchpriority="high"'}></figure>`
+  const packagePhoto = /class="(?:np-product-photo|np-treat-img np-treat-img--product)"/.test(image)
+  return `<figure data-gallery-slide${packagePhoto ? ' class="np-feature-package"' : ''}${index ? ' hidden' : ''}><img alt="${alt}" width="${large.width}" height="${large.height}" sizes="(max-width: 1000px) calc(100vw - 2rem), 960px" ${index ? 'data-src' : 'src'}="${large.url}"${srcset ? ` ${index ? 'data-srcset' : 'srcset'}="${srcset}"` : ''}${index ? ' decoding="async"' : ' fetchpriority="high"'}></figure>`
 }
 
 for (const [index, slug] of PEZZY_PRODUCT_SLUGS.entries()) {
