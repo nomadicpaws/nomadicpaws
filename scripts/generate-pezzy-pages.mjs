@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import { PEZZY_PRODUCT_SLUGS } from '../netlify/functions/lib/pezzy-product-pages.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -8,8 +9,25 @@ const origin = 'https://nomadicpaws.co'
 const store = await readFile(join(root, 'Cheetos-store', 'index.html'), 'utf8')
 const schemaPattern = /<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/
 const catalog = JSON.parse(store.match(schemaPattern)[1]).itemListElement
-const sectionPattern = /<header class="np-store-hero">[\s\S]*?(?=<p class="np-treats-grid-label"><a href="\/shipping-returns\/"|<section class="np-review-section")/
+const sectionPattern = /<header class="np-store-hero">[\s\S]*?(?=<section class="np-review-section")/
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const sharp = createRequire(import.meta.url)('sharp')
+const featureImages = 'images/products/feature'
+await mkdir(join(root, featureImages), { recursive: true })
+
+async function featureSlide(image, slug, index) {
+  const src = image.match(/\bsrc="([^"]+)"/)[1]
+  const alt = image.match(/\balt="([^"]*)"/)[1]
+  const input = sharp(join(root, src.slice(1))).autoOrient()
+  const variants = await Promise.all([640, 1200].map(async width => {
+    const path = `${featureImages}/${slug}-${index + 1}-${width}.webp`
+    const result = await input.clone().resize({ width, withoutEnlargement: true }).webp({ quality: 83 }).toFile(join(root, path))
+    return { ...result, url: '/' + path }
+  }))
+  const [small, large] = variants
+  const srcset = small.width === large.width ? '' : `${small.url} ${small.width}w, ${large.url} ${large.width}w`
+  return `<figure data-gallery-slide${index ? ' hidden' : ''}><img alt="${alt}" width="${large.width}" height="${large.height}" sizes="(max-width: 1000px) calc(100vw - 2rem), 960px" ${index ? 'data-src' : 'src'}="${large.url}"${srcset ? ` ${index ? 'data-srcset' : 'srcset'}="${srcset}"` : ''}${index ? ' decoding="async"' : ' fetchpriority="high"'}></figure>`
+}
 
 for (const [index, slug] of PEZZY_PRODUCT_SLUGS.entries()) {
   const id = slug.slice('pezzy-'.length)
@@ -27,8 +45,9 @@ for (const [index, slug] of PEZZY_PRODUCT_SLUGS.entries()) {
     const src = slide.match(/\bsrc="([^"]+)"/)?.[1]
     return slides.findIndex(candidate => candidate.match(/\bsrc="([^"]+)"/)?.[1] === src) === position
   })
+  const slideMarkup = await Promise.all(uniqueSlides.map((image, i) => featureSlide(image, slug, i)))
   const gallery = `<section class="np-feature-gallery" aria-label="Product photos" data-product-gallery>
-    ${uniqueSlides.map((image, i) => `<figure data-gallery-slide${i ? ' hidden' : ''}>${image}</figure>`).join('')}
+    ${slideMarkup.join('')}
     <div class="np-feature-gallery-controls" data-gallery-controls hidden>
       <button type="button" data-gallery-step="-1" aria-label="Previous product photo">←</button>
       <span data-gallery-count aria-live="polite">1 / ${uniqueSlides.length}</span>
@@ -40,6 +59,7 @@ for (const [index, slug] of PEZZY_PRODUCT_SLUGS.entries()) {
     .replace(hero[0], gallery)
     .replace(photos[0], '')
     .replace(/<h3 class="np-treat-name">([^<]+)<\/h3>/, '<h1 class="np-treat-name">$1</h1>')
+    .replace('<div class="np-product-accordions">', '<p class="np-feature-policy">Flat $5 U.S. shipping per order. <a href="/shipping-returns/">Shipping &amp; returns</a></p><div class="np-product-accordions">')
   const title = escape(product.name + ' | Nomadic Paws')
   const description = escape(product.description)
   const offer = { ...product.offers, url }

@@ -11,8 +11,7 @@
   margin-block: 0 1.25rem;
 }
 
-.np-feature-wrap a,
-.np-product-feature .np-treats-grid-label a {
+.np-feature-wrap a {
   color: #874322;
   text-underline-offset: .22em;
 }
@@ -46,7 +45,7 @@
 .np-feature-gallery figure {
   margin: 0;
   background: #eee7dc;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 4 / 3;
 }
 
 .np-feature-gallery figure img {
@@ -56,8 +55,17 @@
   object-fit: contain;
 }
 
-.np-feature-gallery figure:first-child img {
-  object-fit: cover;
+.np-feature-policy {
+  margin-block: 1rem;
+  padding: .8rem 1rem;
+  border-inline-start: 2px solid #985833;
+  background: #eee7dc;
+  color: #4a3728;
+  line-height: 1.5;
+}
+
+.np-feature-policy a {
+  display: inline-block;
 }
 
 .np-feature-gallery-controls:not([hidden]) {

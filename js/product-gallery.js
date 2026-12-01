@@ -10,6 +10,13 @@ for (const gallery of document.querySelectorAll('[data-product-gallery]')) {
     if (!button) return
     slides[current].hidden = true
     current = (current + Number(button.dataset.galleryStep) + slides.length) % slides.length
+    const image = slides[current].querySelector('img[data-src]')
+    if (image) {
+      if (image.dataset.srcset) image.srcset = image.dataset.srcset
+      image.src = image.dataset.src
+      delete image.dataset.src
+      delete image.dataset.srcset
+    }
     slides[current].hidden = false
     count.textContent = `${current + 1} / ${slides.length}`
   })
