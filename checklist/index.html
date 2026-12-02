@@ -799,11 +799,11 @@
        <li>Safer first outings</li>
      </ul>
    </div>
-   <form class="guide-form" id="training-guide-form" action="https://zgnp-zngp.maillist-manage.com/weboptin.zc" method="POST" target="_zcSignup">
+   <form class="guide-form" id="training-guide-form" action="/.netlify/functions/brevo-signup" method="POST">
      <label for="guide-first-name">First name</label>
-     <input id="guide-first-name" name="FIRSTNAME" type="text" autocomplete="given-name" maxlength="80" placeholder="Your first name" required>
+     <input id="guide-first-name" name="firstName" type="text" autocomplete="given-name" maxlength="80" placeholder="Your first name" required>
      <label for="guide-email">Where should we send the guides?</label>
-     <input id="guide-email" name="CONTACT_EMAIL" type="email" autocomplete="email" placeholder="you@example.com" required>
+     <input id="guide-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
      <div class="guide-honeypot" aria-hidden="true">
        <label for="guide-company">Company</label>
        <input id="guide-company" name="company" type="text" tabindex="-1" autocomplete="off">
@@ -811,20 +811,7 @@
      <button type="submit">Join the Pack &amp; Get the Guides</button>
      <p class="guide-privacy">By joining, you'll receive the guides and occasional emails from Nomadic Paws about new stories, products, and adventures. Unsubscribe anytime.</p>
      <p class="guide-status" id="guide-status" role="status" aria-live="polite"></p>
-     <input type="hidden" name="submitType" value="optinCustomView">
-     <input type="hidden" name="formType" value="QuickForm">
-     <input type="hidden" name="zx" value="137579d3f">
-     <input type="hidden" name="zcvers" value="3.0">
-     <input type="hidden" name="oldListIds" value="">
-     <input type="hidden" name="mode" value="OptinCreateView">
-     <input type="hidden" name="zcld" value="11751fe88eb261ea9">
-     <input type="hidden" name="zctd" value="11751fe88eb25ff71">
-     <input type="hidden" name="zc_trackCode" value="ZCFORMVIEW">
-     <input type="hidden" name="zc_formIx" value="3z5de3dfb838e1d12d60f81b76a3cffa792806568a87ceb7bab71a34d425a148a9">
-     <input type="hidden" name="scriptless" value="yes">
-     <input type="hidden" name="zc_spmSubmit" value="ZCSPMSUBMIT">
    </form>
-   <iframe id="_zcSignup" name="_zcSignup" title="Training guide signup response" hidden></iframe>
  </section>
 
 </div>
@@ -832,36 +819,32 @@
 <div id="site-footer"></div>
 <script src="/js/shared-footer.js"></script>
 <script src="/js/open-card-description.js"></script>
+<script src="/js/zoho-pack-signup.js"></script>
 <script>
   (() => {
     const form = document.getElementById('training-guide-form');
     const status = document.getElementById('guide-status');
-    const responseFrame = document.getElementById('_zcSignup');
-    let submissionPending = false;
-    if (!form) return;
-    form.addEventListener('submit', (event) => {
-      const honeypot = form.querySelector('input[name="company"]');
-      if (honeypot && honeypot.value) {
-        event.preventDefault();
-        return;
-      }
-      const spamCheck = form.querySelector('input[name="zc_spmSubmit"]');
-      if (spamCheck) spamCheck.remove();
-      const button = form.querySelector('button[type="submit"]');
+    const button = form.querySelector('button[type="submit"]');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
       button.disabled = true;
-      status.textContent = 'Sending your training guides...';
-      submissionPending = true;
-    });
-    if (responseFrame) {
-      responseFrame.addEventListener('load', () => {
-        if (!submissionPending) return;
-        submissionPending = false;
-        status.textContent = 'Almost there! Check your inbox and confirm your email subscription. Once you confirm, we’ll send your training guides by email.';
+      status.textContent = 'Starting your signup…';
+      try {
+        const result = await window.NomadicPawsPackSignup.submit({
+          flow: 'guides',
+          firstName: data.get('firstName'),
+          email: data.get('email'),
+          company: data.get('company'),
+        });
+        status.textContent = result.message;
         form.reset();
-        const button = form.querySelector('button[type="submit"]');
-        if (button) button.disabled = false;
-      });
-    }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
   })();
 </script>
 <script>
